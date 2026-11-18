@@ -285,3 +285,24 @@ describe('<md-select-option>', () => {
     createTokenTests(MdSelectOption.styles);
   });
 });
+
+describe('<md-outlined-select> aria-description', () => {
+  it('replaces supporting text while set', async () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const el = document.createElement('md-outlined-select');
+    el.supportingText = 'Help';
+    el.setAttribute('aria-description', 'Desc');
+    root.appendChild(el);
+    await el.updateComplete;
+    let field = el.shadowRoot!.querySelector('#field')!;
+    expect(field.getAttribute('aria-description')).toBe('Desc');
+    expect(field.hasAttribute('aria-describedby')).toBeFalse();
+    el.removeAttribute('aria-description');
+    await el.updateComplete;
+    field = el.shadowRoot!.querySelector('#field')!;
+    expect(field.hasAttribute('aria-description')).toBeFalse();
+    expect(field.getAttribute('aria-describedby')).toBe('description');
+    root.remove();
+  });
+});

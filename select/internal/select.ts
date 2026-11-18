@@ -391,6 +391,7 @@ export abstract class Select extends selectBaseClass {
   }
 
   private renderField() {
+    const {ariaDescription} = this as ARIAMixinStrict;
     const ariaLabel = (this as ARIAMixinStrict).ariaLabel || this.label;
     return staticHtml`
       <${this.fieldTag}
@@ -400,7 +401,8 @@ export abstract class Select extends selectBaseClass {
           id="field"
           tabindex=${this.disabled ? '-1' : '0'}
           aria-label=${ariaLabel || nothing}
-          aria-describedby="description"
+          aria-description=${ariaDescription || nothing}
+          aria-describedby=${ariaDescription ? nothing : 'description'}
           aria-expanded=${this.open ? 'true' : 'false'}
           aria-controls="listbox"
           class="field"
