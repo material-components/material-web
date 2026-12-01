@@ -71,5 +71,9 @@
         animation: var(--ripple-animation), var(--focus-ring-animation);
       }
     }
+
+    &:not(:disabled, .disabled, [aria-disabled='true']) {
+      cursor: pointer;
+    }
   }
 }
