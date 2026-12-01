@@ -174,7 +174,7 @@
     "@material/mwc-drawer": "^0.27.0",
     "@material/web": "*",
     "@preact/signals-core": "^1.3.0",
-    "lit": "^2.8.0",
+    "lit": "^3.3.3",
     "playground-elements": "^0.17.0",
     "postdoc-lib": "^1.0.3"
   },
