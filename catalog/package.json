@@ -169,7 +169,7 @@
   "license": "Apache-2.0",
   "dependencies": {
     "@11ty/is-land": "^3.0.0",
-    "@lit-labs/ssr-client": "^1.1.1",
+    "@lit-labs/ssr-client": "^1.1.8",
     "@material/material-color-utilities": "^0.2.7",
     "@material/mwc-drawer": "^0.27.0",
     "@material/web": "*",
@@ -181,8 +181,8 @@
   "devDependencies": {
     "@11ty/eleventy": "^3.1.6",
     "@11ty/eleventy-plugin-syntaxhighlight": "^5.0.0",
-    "@lit-labs/eleventy-plugin-lit": "^1.0.0",
-    "@lit-labs/motion": "^1.0.3",
+    "@lit-labs/eleventy-plugin-lit": "^1.0.6",
+    "@lit-labs/motion": "^1.1.0",
     "@luncheon/esbuild-plugin-gzip": "^0.1.0",
     "@web/dev-server": "^0.1.35",
     "@webcomponents/template-shadowroot": "^0.2.1",
