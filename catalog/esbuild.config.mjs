@@ -102,6 +102,7 @@ const ssrBuild = esbuild
                        ...config,
                        format: 'iife',
                        splitting: false,
+                       platform: 'node',
                        conditions: ['node'],
                        entryPoints: ['src/ssr.ts'],
                      })
