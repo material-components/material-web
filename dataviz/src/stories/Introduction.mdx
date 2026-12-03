@@ -1,0 +1,69 @@
+import {Meta} from '@storybook/addon-docs/blocks';
+
+<Meta title="Introduction" />
+
+# M3 Charts
+
+Data visualization components for **Material 3**, built with Lit and
+[`@material/web`](https://github.com/material-components/material-web). The chart types follow
+[Carbon Charts](https://charts.carbondesignsystem.com/).
+
+- **Baseline light theme.** Colours come from M3 baseline system tokens, plus generated extended
+  colours where the system roles run out. There is no dark mode.
+- **Built from material-web components.** Legends are `md-filter-chip`s, the toolbar uses
+  `md-icon-button` and `md-menu`, and the data table opens in an `md-dialog`.
+- **Carbon data format.** Rows look like `{group, key | date, value}`, and options use carbon's
+  `axes.left` / `axes.bottom` with `mapsTo` and `scaleType`.
+- **No container.** Charts render without a card. Wrap them in `md-outlined-card` or anything else.
+
+## Components
+
+| Element | Use it for |
+|---|---|
+| `m3-bar-chart` | Comparing one value across categories, vertical or horizontal |
+| `m3-grouped-bar-chart` | Comparing several groups within each category |
+| `m3-stacked-bar-chart` | Totals per category and each group's part |
+| `m3-line-chart` | Trends over time or an ordered dimension |
+| `m3-area-chart` | Trends with emphasis on volume |
+| `m3-stacked-area-chart` | Totals over time and each part's contribution |
+| `m3-histogram-chart` | Distribution of a numeric value |
+| `m3-scatter-chart` | Correlation, clusters and outliers |
+| `m3-bubble-chart` | Scatter plus a third value as size |
+| `m3-pie-chart` | Parts of a whole (2–5 slices) |
+| `m3-donut-chart` | Parts of a whole, with a total in the centre |
+| `m3-gauge-chart` | One value against a range, with change and status |
+
+## Usage
+
+```html
+<script type="module">
+  import 'm3-charts';
+  const chart = document.querySelector('m3-bar-chart');
+  chart.data = [
+    {group: 'Revenue', key: 'Q1', value: 65000},
+    {group: 'Revenue', key: 'Q2', value: 29123},
+  ];
+  chart.options = {
+    title: 'Revenue by quarter',
+    axes: {
+      left: {mapsTo: 'value', scaleType: 'linear'},
+      bottom: {mapsTo: 'key', scaleType: 'labels'},
+    },
+  };
+</script>
+<m3-bar-chart></m3-bar-chart>
+```
+
+## Shared behaviour
+
+- **Tooltip:** follows the M3 plain tooltip (`inverse-surface`, `body-small`) and lists several series when needed.
+- **Legend:** filter chips toggle series. Hovering or focusing a chip highlights that series.
+- **Keyboard:** Tab focuses the plot, arrow keys move between data points (Home/End jump to the ends,
+  Escape clears), and a live region announces each value.
+- **Toolbar:** show the data as a table, or download it as CSV. Disable with `toolbar: {enabled: false}`.
+- **States:** `data.loading` shows a skeleton. There are also messages for no data and for all series hidden.
+- **Motion:** entry animations use M3 emphasized-decelerate easing. They are turned off with
+  `prefers-reduced-motion` or `animations: false`.
+- **Thresholds:** `thresholds: [{value, label}]` on any cartesian chart.
+
+See **Foundations** for the palette, the token reference and a live theming demo.

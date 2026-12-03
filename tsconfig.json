@@ -4,6 +4,7 @@
     "catalog",
     "**/demo",
     "scripts/",
-    "labs/gb/"
+    "labs/gb/",
+    "dataviz/"
   ]
 }

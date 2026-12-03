@@ -53,6 +53,7 @@
     "!.wireit/**",
     "!catalog/",
     "!scripts/",
+    "!dataviz/",
     "!**/testing/**",
     "testing/harness.{js,js.map,d.ts}",
     "testing/transform-pseudo-classes.{js,js.map,d.ts}"
@@ -109,6 +110,7 @@
         "!**/*.d.ts",
         "!**/*.cssresult.ts",
         "!labs/gb/**",
+        "!dataviz/**",
         "!catalog/",
         "!scripts/"
       ],
@@ -152,7 +154,8 @@
       "command": "find . \\( -path ./.wireit -o -path ./node_modules -o -path ./catalog \\) -prune -o -name '*.css' -print | xargs -L1 node scripts/css-to-ts.js --suffix=.cssresult",
       "files": [
         "**/*.css",
-        "!catalog/"
+        "!catalog/",
+        "!dataviz/**"
       ],
       "output": [
         "**/*.cssresult.ts",
@@ -195,7 +198,8 @@
     "build:manifest": {
       "command": "node scripts/analyzer/generate-manifest.js",
       "files": [
-        "**/*.ts"
+        "**/*.ts",
+        "!dataviz/**"
       ],
       "output": [
         "custom-elements.json"

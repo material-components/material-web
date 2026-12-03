@@ -1,0 +1,8 @@
+# Re-include files the repo root ignores (*.js, *.css, *.d.ts).
+!*.css
+!*.mjs
+!.storybook/*.js
+!.storybook/*.ts
+node_modules
+dist
+storybook-static
