@@ -610,6 +610,7 @@ export abstract class TextField extends textFieldBaseClass {
     const style: StyleInfo = {'direction': this.textDirection};
     const ariaLabel =
       (this as ARIAMixinStrict).ariaLabel || this.label || nothing;
+    const {ariaDescription} = this as ARIAMixinStrict;
     // lit-anaylzer `autocomplete` types are too strict
     // tslint:disable-next-line:no-any
     const autocomplete = this.autocomplete as any;
@@ -623,7 +624,8 @@ export abstract class TextField extends textFieldBaseClass {
         <textarea
           class="input"
           style=${styleMap(style)}
-          aria-describedby="description"
+          aria-describedby=${ariaDescription ? nothing : 'description'}
+          aria-description=${ariaDescription || nothing}
           aria-invalid=${this.hasError}
           aria-label=${ariaLabel}
           autocomplete=${autocomplete || nothing}
@@ -658,7 +660,8 @@ export abstract class TextField extends textFieldBaseClass {
         <input
           class="input"
           style=${styleMap(style)}
-          aria-describedby="description"
+          aria-describedby=${ariaDescription ? nothing : 'description'}
+          aria-description=${ariaDescription || nothing}
           aria-invalid=${this.hasError}
           aria-label=${ariaLabel}
           autocomplete=${autocomplete || nothing}

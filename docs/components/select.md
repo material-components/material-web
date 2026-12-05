@@ -92,18 +92,19 @@ Indicate that a selection is mandatory by adding the `required` attribute.
 </md-filled-select>
 ```
 
-<!--
 ## Accessibility
 
-*Insert a 1-2 sentence description of a common accessibility scenario, followed
-by a code snippet. Do not include a rendered image for accessibility examples.*
+A select's accessible description is its supporting text or error text. Set
+`aria-description` to announce something different; it replaces them.
 
 ```html
-<component-name aria-label="Example">
+<md-filled-select label="Fruit" supporting-text="Daily snack"
+    aria-description="Used for your daily snack">
+  <md-select-option value="apple">
+    <div slot="headline">Apple</div>
+  </md-select-option>
+</md-filled-select>
 ```
-
-*Repeat with additional examples as needed to explain how to make the component
-accessible.* -->
 
 ## Theming
 
