@@ -29,6 +29,7 @@ const baseClass = mixinElementInternals(LitElement);
  * An ARIA tablist element.
  */
 export class AriaTablistElement extends baseClass {
+  /** @nocollapse */
   static override styles: CSSResultGroup = css`
     :host {
       display: flex;
@@ -240,8 +241,8 @@ interface AriaTabLike extends HTMLElement {
 function isAriaTabLike(element: unknown): element is AriaTabLike {
   return Boolean(
     element &&
-      typeof element === 'object' &&
-      'selected' in element &&
-      'tabpanelElement' in element,
+    typeof element === 'object' &&
+    'selected' in element &&
+    'tabpanelElement' in element,
   );
 }

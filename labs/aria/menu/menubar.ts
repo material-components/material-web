@@ -15,6 +15,7 @@ const baseClass = mixinElementInternals(LitElement);
 
 /** An element implementing the proposed `<menubar>` built-in element. */
 export class AriaMenubarElement extends baseClass {
+  /** @nocollapse */
   static override styles: CSSResultOrNative[] = [
     css`
       :host {

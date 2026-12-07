@@ -45,6 +45,7 @@ export const isTogglePressed = Symbol('isTogglePressed');
  * @cssstate disabled - True when the toggle button is disabled.
  */
 export class AriaToggleElement extends baseClass {
+  /** @nocollapse */
   static override styles: CSSResultGroup = css`
     :host {
       display: inline-flex;

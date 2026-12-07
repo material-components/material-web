@@ -28,6 +28,7 @@ const baseClass = mixinCustomStateSet(mixinElementInternals(LitElement));
  * @cssstate open - Set when the item is open.
  */
 export class AriaAccordionElement extends baseClass {
+  /** @nocollapse */
   static override styles: CSSResultOrNative[] = [
     css`
       :host {

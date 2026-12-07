@@ -32,6 +32,7 @@ const baseClass = mixinFocusable(
  * @cssstate selected - Whether the tab is selected.
  */
 export class AriaTabElement extends baseClass {
+  /** @nocollapse */
   static override styles: CSSResultGroup = css`
     :host {
       display: inline-block;

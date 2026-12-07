@@ -20,6 +20,7 @@ const baseClass = mixinFocusable(mixinElementInternals(LitElement));
  * An ARIA tabpanel element.
  */
 export class AriaTabpanelElement extends baseClass {
+  /** @nocollapse */
   static override styles = css`
     :host(:not([hidden])) {
       display: block;

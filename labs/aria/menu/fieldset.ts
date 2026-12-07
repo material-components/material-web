@@ -28,6 +28,7 @@ export type CheckableState = 'single' | 'multiple' | null;
  * An element implementing the proposed menu behavior of `<fieldset>`.
  */
 export class AriaFieldsetElement extends baseClass {
+  /** @nocollapse */
   static override styles: CSSResultOrNative[] = [
     sharedSlottedContentStyles,
     css`

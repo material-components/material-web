@@ -35,6 +35,7 @@ const baseClass = mixinCustomStateSet(mixinElementInternals(LitElement));
  * @cssprop --progress - The current position, from 0 to 1, or `indeterminate`.
  */
 export class AriaProgressElement extends baseClass {
+  /** @nocollapse */
   static override styles = css`
     @keyframes --_indeterminate {
       from {

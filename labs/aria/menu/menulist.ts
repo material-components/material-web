@@ -25,6 +25,7 @@ const baseClass = mixinElementInternals(LitElement);
  * An element implementing the proposed `<menulist>` built-in element.
  */
 export class AriaMenulistElement extends baseClass {
+  /** @nocollapse */
   static override styles: CSSResultOrNative[] = [
     sharedSlottedContentStyles,
     css`

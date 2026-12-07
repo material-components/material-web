@@ -41,6 +41,7 @@ const baseClass = mixinCustomStateSet(
  * @cssstate checked - True when the item is checked.
  */
 export class AriaMenuitemElement extends baseClass {
+  /** @nocollapse */
   static override styles: CSSResultOrNative[] = [
     css`
       :host {

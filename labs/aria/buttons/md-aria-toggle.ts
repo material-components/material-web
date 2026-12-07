@@ -21,6 +21,7 @@ declare global {
  */
 @customElement('md-aria-toggle')
 export class MdAriaToggleElement extends AriaToggleElement {
+  /** @nocollapse */
   static override styles: CSSResultGroup = [
     AriaToggleElement.styles,
     css`
