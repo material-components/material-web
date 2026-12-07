@@ -59,15 +59,15 @@ const playground: MaterialStoryInit<StoryKnobs> = {
         <md-gb-menu-item disabled>Standard Item 3</md-gb-menu-item>
         <hr class=${divider()} />
         <md-gb-menu-group checkable="single">
-          <md-gb-menu-item checked>Radio 1</md-gb-menu-item>
+          <md-gb-menu-item defaultchecked>Radio 1</md-gb-menu-item>
           <md-gb-menu-item>Radio 2</md-gb-menu-item>
           <md-gb-menu-item disabled>Radio 3</md-gb-menu-item>
         </md-gb-menu-group>
         <hr class=${divider()} />
         <md-gb-menu-group checkable="multiple">
-          <md-gb-menu-item checked>Checkbox 1</md-gb-menu-item>
+          <md-gb-menu-item defaultchecked>Checkbox 1</md-gb-menu-item>
           <md-gb-menu-item>Checkbox 2</md-gb-menu-item>
-          <md-gb-menu-item disabled checked>Checkbox 3</md-gb-menu-item>
+          <md-gb-menu-item disabled defaultchecked>Checkbox 3</md-gb-menu-item>
         </md-gb-menu-group>
       </md-gb-menu>
     `;
