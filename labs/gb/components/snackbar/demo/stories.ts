@@ -103,6 +103,43 @@ const styles = css`
     text-align: center;
     margin: 0;
   }
+
+  /*
+   * Snackbars are viewport-fixed by default. These stages contain theirs so
+   * each example anchors to its own stage instead of the viewport.
+   */
+  .cell-stage md-gb-snackbar,
+  .interactive-stage md-gb-snackbar {
+    --position: absolute;
+  }
+
+  .scroll-page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 24px;
+    box-sizing: border-box;
+  }
+
+  .scroll-section {
+    align-items: flex-start;
+    background-color: var(--md-sys-color-surface-container-low);
+    border-radius: 16px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    justify-content: center;
+    min-block-size: 100vh;
+    padding: 24px;
+
+    h2 {
+      font: var(--md-sys-typescale-headline-sm);
+      letter-spacing: var(--md-sys-typescale-headline-sm-tracking);
+      margin: 0;
+      color: var(--md-sys-color-on-surface);
+    }
+  }
 `;
 
 interface StaticExample {
@@ -208,5 +245,43 @@ const playground: MaterialStoryInit<StoryKnobs> = {
   },
 };
 
+const scrolledPageSections = ['Top', 'Middle', 'Bottom'];
+
+const scrolledPage: MaterialStoryInit<StoryKnobs> = {
+  name: 'Scrolled page',
+  styles,
+  render(knobs) {
+    const snackbarRef = createRef<SnackbarElement>();
+
+    return html`
+      <div class="scroll-page">
+        ${scrolledPageSections.map(
+          (section) => html`
+            <section class="scroll-section">
+              <h2>${section} of the page</h2>
+              <p class="demo-hint">
+                Scroll anywhere and show the snackbar: it appears at the bottom
+                of the viewport, not at the bottom of the first screen.
+              </p>
+              <md-gb-button
+                color="filled"
+                @click=${() => snackbarRef.value?.show()}>
+                Show snackbar
+              </md-gb-button>
+            </section>
+          `,
+        )}
+        <md-gb-snackbar
+          ${ref(snackbarRef)}
+          .labelText=${knobs.message}
+          .timeoutMs=${Number(knobs.timeoutMs)}
+          .actionLabel=${knobs.action}
+          ?has-close-button=${knobs.hasCloseButton}>
+        </md-gb-snackbar>
+      </div>
+    `;
+  },
+};
+
 /** Snackbar demo stories. */
-export const stories = [playground];
+export const stories = [playground, scrolledPage];

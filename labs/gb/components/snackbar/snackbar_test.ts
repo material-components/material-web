@@ -710,6 +710,75 @@ describe('<md-gb-snackbar>', () => {
     });
   });
 
+  describe('positioning', () => {
+    afterEach(() => {
+      window.scrollTo(0, 0);
+    });
+
+    it('is viewport-fixed by default', async () => {
+      const {snackbar} = await setupTest();
+      expect(getComputedStyle(snackbar).position).toBe('fixed');
+    });
+
+    it('can be contained with --position: absolute', async () => {
+      const {snackbar} = await setupTest(
+        html`<md-gb-snackbar
+          label-text="Contained"
+          style="--position: absolute"
+          quick></md-gb-snackbar>`,
+      );
+      expect(getComputedStyle(snackbar).position).toBe('absolute');
+    });
+
+    it('stays fixed with the fixed attribute when --position is overridden', async () => {
+      const {snackbar} = await setupTest(
+        html`<md-gb-snackbar
+          label-text="Fixed"
+          fixed
+          style="--position: absolute"
+          quick></md-gb-snackbar>`,
+      );
+      expect(getComputedStyle(snackbar).position).toBe('fixed');
+    });
+
+    it('is viewport-fixed by default in Light DOM', async () => {
+      const root = env.render(
+        html`<div class="snackbar"><div class="snackbar-surface"></div></div>`,
+      );
+      await env.waitForStability();
+      const el = root.querySelector<HTMLElement>('.snackbar')!;
+      expect(getComputedStyle(el).position).toBe('fixed');
+    });
+
+    it('can be contained with --position: absolute in Light DOM', async () => {
+      const root = env.render(
+        html`<div class="snackbar" style="--position: absolute">
+          <div class="snackbar-surface"></div>
+        </div>`,
+      );
+      await env.waitForStability();
+      const el = root.querySelector<HTMLElement>('.snackbar')!;
+      expect(getComputedStyle(el).position).toBe('absolute');
+    });
+
+    it('opens at the bottom of the viewport on a scrolled page', async () => {
+      const {snackbar} = await setupTest(
+        html`<div style="block-size: 300vh"></div>
+          <md-gb-snackbar
+            label-text="Scrolled"
+            style="--bottom-offset: 16px"
+            quick></md-gb-snackbar>`,
+      );
+      window.scrollTo(0, window.innerHeight);
+      expect(window.scrollY).withContext('page scrolled').toBeGreaterThan(0);
+
+      await snackbar.show();
+      const surface = snackbar.shadowRoot!.querySelector('.snackbar-surface')!;
+      const {bottom} = surface.getBoundingClientRect();
+      expect(window.innerHeight - bottom).toBeCloseTo(16, 0);
+    });
+  });
+
   describe('disconnect and reconnect semantics', () => {
     it('cleans up mid-open transition on disconnect, does not leave isOpening stuck true, and restarts timeout on reconnect', async () => {
       const {snackbar, root} = await setupTest(

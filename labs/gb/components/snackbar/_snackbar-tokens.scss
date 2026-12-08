@@ -53,8 +53,10 @@
   --min-height: 48px;
   // EDIT: No upstream Spec token.
   --bottom-offset: 16px;
-  // EDIT: No upstream Spec token.
-  --position: absolute;
+  // EDIT: No upstream Spec token. Snackbars sit at the bottom of the viewport,
+  // even on a scrolled page. Set `--position: absolute` to contain one in a
+  // positioned parent instead.
+  --position: fixed;
   // EDIT: No upstream Spec token.
   --z-index: 1000;
   // LINT.ThenChange(snackbar-element.ts) keep in sync with `@cssprop` jsdoc tags
