@@ -32,25 +32,48 @@
     --toolbar-label-text-color: var(--label-text-color);
   }
 
+  // Docked toolbars span their container, so the host can be a size container
+  // for the responsive layout below.
   :host(md-gb-toolbar[docked]) {
     @include toolbar-tokens.docked;
 
+    container-type: inline-size;
     display: flex;
     width: 100%;
   }
 
+  // Compact (below 600px): items are evenly spaced between the 16px leading
+  // and trailing space, at least --docked-container-min-spacing apart.
   :host(md-gb-toolbar[docked]) [part='toolbar'],
   :host(md-gb-toolbar[docked]) .toolbar {
     gap: var(--container-spacing);
     height: var(--docked-container-height);
-    justify-content: center;
+    justify-content: space-between;
     padding-inline: var(--docked-container-leading-space)
       var(--docked-container-trailing-space);
     width: 100%;
   }
 
+  // Medium and larger (600px and up): items are centered,
+  // --docked-container-max-spacing apart.
+  @container (inline-size >= 600px) {
+    :host(md-gb-toolbar[docked]) [part='toolbar'],
+    :host(md-gb-toolbar[docked]) .toolbar {
+      --container-spacing: var(--docked-container-max-spacing);
+      justify-content: center;
+    }
+  }
+
   :host(md-gb-toolbar[orientation='vertical']:not([docked])) {
     @include toolbar-tokens.vertical;
+  }
+
+  :host(md-gb-toolbar[orientation='vertical']:not([docked])[align='start']) {
+    margin-inline: 0 auto;
+  }
+
+  :host(md-gb-toolbar[orientation='vertical']:not([docked])[align='end']) {
+    margin-inline: auto 0;
   }
 
   :host(md-gb-toolbar[orientation='vertical']:not([docked])) [part='toolbar'],
@@ -64,6 +87,20 @@
       var(--container-trailing-space);
     padding-inline: var(--container-leading-space);
     width: fit-content;
+  }
+
+  :host(md-gb-toolbar[orientation='vertical']:not([docked])[align='start'])
+    [part='toolbar'],
+  :host(md-gb-toolbar[orientation='vertical']:not([docked])[align='start'])
+    .toolbar {
+    align-items: flex-start;
+  }
+
+  :host(md-gb-toolbar[orientation='vertical']:not([docked])[align='end'])
+    [part='toolbar'],
+  :host(md-gb-toolbar[orientation='vertical']:not([docked])[align='end'])
+    .toolbar {
+    align-items: flex-end;
   }
 
   md-gb-toolbar {
@@ -88,6 +125,14 @@
 
     &[orientation='vertical']:not([docked]) {
       @include toolbar-tokens.vertical;
+
+      &[align='start'] {
+        margin-inline: 0 auto;
+      }
+
+      &[align='end'] {
+        margin-inline: auto 0;
+      }
     }
 
     &[docked] {
@@ -96,6 +141,13 @@
       display: flex;
       width: 100%;
     }
+  }
+
+  // Lay out every slotted item as a direct flex item of the toolbar, so items
+  // in different slots are spaced the same way as items in the same slot, and
+  // empty slots add no extra gap.
+  [part='toolbar'] > slot {
+    display: contents;
   }
 
   .toolbar {
@@ -140,10 +192,16 @@
 
       gap: var(--container-spacing);
       height: var(--docked-container-height);
-      justify-content: center;
+      justify-content: space-between;
       padding-inline: var(--docked-container-leading-space)
         var(--docked-container-trailing-space);
       width: 100%;
+
+      // Matches the nearest size container, if the page provides one.
+      @container (inline-size >= 600px) {
+        --container-spacing: var(--docked-container-max-spacing);
+        justify-content: center;
+      }
     }
 
     &.toolbar-horizontal:not(.toolbar-docked) {
@@ -165,76 +223,292 @@
         var(--container-trailing-space);
       padding-inline: var(--container-leading-space);
       width: fit-content;
+
+      &.toolbar-align-start {
+        align-items: flex-start;
+        margin-inline: 0 auto;
+      }
+
+      &.toolbar-align-end {
+        align-items: flex-end;
+        margin-inline: auto 0;
+      }
     }
 
-    .btn,
-    ::slotted(.btn) {
+    // Toolbar buttons keep a circular (icon) or pill (labeled) shape in every
+    // state. Square buttons keep their own shape and corner morphing.
+    .btn:not(.btn-square),
+    ::slotted(.btn:not(.btn-square)) {
+      --container-shape: var(--button-shape);
+      transition:
+        border-radius 0s,
+        var(--ripple-transition);
+    }
+
+    // Only enabled default (text) buttons take the toolbar's colors. Filled,
+    // tonal, outlined, and elevated buttons keep their own color tokens, and
+    // disabled buttons keep their disabled tokens.
+    .btn.btn-text:not(:disabled, .disabled, [aria-disabled='true']),
+    ::slotted(.btn.btn-text:not(:disabled, .disabled, [aria-disabled='true'])) {
       --container-color: var(--button-container-color);
       --icon-color: var(--toolbar-icon-color);
       --label-text-color: var(--toolbar-label-text-color);
     }
 
-    .btn:is(.btn-selected, [aria-pressed='true']),
-    ::slotted(.btn:is(.btn-selected, [aria-pressed='true'])) {
+    .btn.btn-text:not(:disabled, .disabled, [aria-disabled='true']):is(
+        .btn-selected,
+        [aria-pressed='true']
+      ),
+    ::slotted(
+      .btn.btn-text:not(:disabled, .disabled, [aria-disabled='true']):is(
+          .btn-selected,
+          [aria-pressed='true']
+        )
+    ) {
       --container-color: var(--selected-button-container-color);
       --icon-color: var(--selected-icon-color);
       --label-text-color: var(--selected-label-text-color);
     }
 
-    .icon-btn,
-    ::slotted(.icon-btn) {
+    .icon-btn:not(.icon-btn-square),
+    ::slotted(.icon-btn:not(.icon-btn-square)) {
+      --container-shape: var(--icon-button-shape);
+    }
+
+    .icon-btn.icon-btn-standard:not(
+        :disabled,
+        .disabled,
+        [aria-disabled='true']
+      ),
+    ::slotted(
+      .icon-btn.icon-btn-standard:not(
+          :disabled,
+          .disabled,
+          [aria-disabled='true']
+        )
+    ) {
       --container-color: var(--button-container-color);
       --icon-color: var(--toolbar-icon-color);
     }
 
-    .icon-btn:is(.icon-btn-selected, [aria-pressed='true']),
-    ::slotted(.icon-btn:is(.icon-btn-selected, [aria-pressed='true'])) {
+    .icon-btn.icon-btn-standard:not(
+        :disabled,
+        .disabled,
+        [aria-disabled='true']
+      ):is(.icon-btn-selected, [aria-pressed='true']),
+    ::slotted(
+      .icon-btn.icon-btn-standard:not(
+          :disabled,
+          .disabled,
+          [aria-disabled='true']
+        ):is(.icon-btn-selected, [aria-pressed='true'])
+    ) {
       --container-color: var(--selected-button-container-color);
       --icon-color: var(--selected-icon-color);
     }
+
+    // Disabled default buttons have no container, selected or not.
+    .btn.btn-text:is(:disabled, .disabled, [aria-disabled='true']),
+    ::slotted(.btn.btn-text:is(:disabled, .disabled, [aria-disabled='true'])),
+    .icon-btn.icon-btn-standard:is(
+        :disabled,
+        .disabled,
+        [aria-disabled='true']
+      ),
+    ::slotted(
+      .icon-btn.icon-btn-standard:is(
+          :disabled,
+          .disabled,
+          [aria-disabled='true']
+        )
+    ) {
+      --container-color: transparent;
+    }
   }
 
-  md-gb-toolbar md-gb-button,
-  md-gb-toolbar md-gb-icon-button,
-  .toolbar md-gb-button,
-  .toolbar md-gb-icon-button {
+  // `<md-gb-button>` / `<md-gb-icon-button>` hosts. The toolbar's colors only
+  // apply to enabled buttons with the default color (no `color` attribute, or
+  // `color="text"` / `color="standard"`); other color variants keep their own
+  // tokens. Square buttons keep their own shape. `::part()` rules from the outer
+  // tree win over the button's own styles, so these selectors must exclude the
+  // buttons they shouldn't restyle.
+  ::slotted(md-gb-button:not([square])),
+  md-gb-toolbar md-gb-button:not([square]),
+  .toolbar md-gb-button:not([square]) {
+    --container-shape: var(--button-shape);
+  }
+
+  ::slotted(md-gb-button:is(:not([color]), [color='text'])),
+  md-gb-toolbar md-gb-button:is(:not([color]), [color='text']),
+  .toolbar md-gb-button:is(:not([color]), [color='text']) {
     --md-icon-color: var(--toolbar-icon-color);
   }
 
-  md-gb-toolbar md-gb-button[selected],
-  md-gb-toolbar md-gb-icon-button[selected],
-  .toolbar md-gb-button[selected],
-  .toolbar md-gb-icon-button[selected] {
+  ::slotted(md-gb-icon-button:not([square])),
+  md-gb-toolbar md-gb-icon-button:not([square]),
+  .toolbar md-gb-icon-button:not([square]) {
+    --container-shape: var(--icon-button-shape);
+  }
+
+  ::slotted(md-gb-icon-button:is(:not([color]), [color='standard'])),
+  md-gb-toolbar md-gb-icon-button:is(:not([color]), [color='standard']),
+  .toolbar md-gb-icon-button:is(:not([color]), [color='standard']) {
+    --md-icon-color: var(--toolbar-icon-color);
+  }
+
+  // Icon buttons are 40px; narrow and wide icon buttons keep their own width.
+  ::slotted(md-gb-icon-button),
+  md-gb-toolbar md-gb-icon-button,
+  .toolbar md-gb-icon-button {
+    block-size: var(--min-button-size);
+  }
+
+  ::slotted(md-gb-icon-button:not([width='narrow'], [width='wide'])),
+  md-gb-toolbar md-gb-icon-button:not([width='narrow'], [width='wide']),
+  .toolbar md-gb-icon-button:not([width='narrow'], [width='wide']) {
+    inline-size: var(--min-button-size);
+  }
+
+  ::slotted(
+    md-gb-button:is(:not([color]), [color='text']):is(
+        [selected],
+        [aria-pressed='true']
+      )
+  ),
+  ::slotted(
+    md-gb-icon-button:is(:not([color]), [color='standard']):is(
+        [selected],
+        [aria-pressed='true']
+      )
+  ),
+  md-gb-toolbar md-gb-button:is(:not([color]), [color='text'])[selected],
+  md-gb-toolbar
+    md-gb-icon-button:is(:not([color]), [color='standard'])[selected],
+  .toolbar md-gb-button:is(:not([color]), [color='text'])[selected],
+  .toolbar md-gb-icon-button:is(:not([color]), [color='standard'])[selected] {
     --md-icon-color: var(--selected-icon-color);
   }
 
-  md-gb-toolbar md-gb-button::part(btn),
-  .toolbar md-gb-button::part(btn) {
+  // In docked toolbars each icon button sits in a 48px slot (the 40px button
+  // is centered in it), so the docked leading and trailing space and the
+  // spacing between items are measured from the slot.
+  :host(md-gb-toolbar[docked])
+    ::slotted(md-gb-icon-button:not([width='narrow'], [width='wide'])),
+  md-gb-toolbar[docked] md-gb-icon-button:not([width='narrow'], [width='wide']),
+  .toolbar.toolbar-docked
+    md-gb-icon-button:not([width='narrow'], [width='wide']) {
+    inline-size: 48px;
+    justify-content: center;
+  }
+
+  md-gb-toolbar[docked]
+    md-gb-icon-button:not([width='narrow'], [width='wide'])::part(icon-btn),
+  .toolbar.toolbar-docked
+    md-gb-icon-button:not([width='narrow'], [width='wide'])::part(icon-btn) {
+    flex: none;
+    inline-size: var(--min-button-size);
+  }
+
+  md-gb-toolbar md-gb-button:not([square])::part(btn),
+  .toolbar md-gb-button:not([square])::part(btn) {
+    --container-shape: var(--button-shape);
+    transition:
+      border-radius 0s,
+      var(--ripple-transition);
+  }
+
+  md-gb-toolbar
+    md-gb-button:is(:not([color]), [color='text']):not(
+      [disabled],
+      [soft-disabled]
+    )::part(btn),
+  .toolbar
+    md-gb-button:is(:not([color]), [color='text']):not(
+      [disabled],
+      [soft-disabled]
+    )::part(btn) {
     --container-color: var(--button-container-color);
     --icon-color: var(--toolbar-icon-color);
     --label-text-color: var(--toolbar-label-text-color);
     --md-icon-color: var(--toolbar-icon-color);
   }
 
-  md-gb-toolbar md-gb-button[selected]::part(btn),
-  .toolbar md-gb-button[selected]::part(btn) {
+  md-gb-toolbar
+    md-gb-button:is(:not([color]), [color='text']):not(
+      [disabled],
+      [soft-disabled]
+    ):is([selected], [aria-pressed='true'])::part(btn),
+  .toolbar
+    md-gb-button:is(:not([color]), [color='text']):not(
+      [disabled],
+      [soft-disabled]
+    ):is([selected], [aria-pressed='true'])::part(btn) {
     --container-color: var(--selected-button-container-color);
     --icon-color: var(--selected-icon-color);
     --label-text-color: var(--selected-label-text-color);
     --md-icon-color: var(--selected-icon-color);
   }
 
-  md-gb-toolbar md-gb-icon-button::part(icon-btn),
-  .toolbar md-gb-icon-button::part(icon-btn) {
+  md-gb-toolbar md-gb-icon-button:not([square])::part(icon-btn),
+  .toolbar md-gb-icon-button:not([square])::part(icon-btn) {
+    --container-shape: var(--icon-button-shape);
+    transition:
+      border-radius 0s,
+      var(--ripple-transition);
+  }
+
+  md-gb-toolbar
+    md-gb-icon-button:is(:not([color]), [color='standard']):not(
+      [disabled],
+      [soft-disabled]
+    )::part(icon-btn),
+  .toolbar
+    md-gb-icon-button:is(:not([color]), [color='standard']):not(
+      [disabled],
+      [soft-disabled]
+    )::part(icon-btn) {
     --container-color: var(--button-container-color);
     --icon-color: var(--toolbar-icon-color);
     --md-icon-color: var(--toolbar-icon-color);
   }
 
-  md-gb-toolbar md-gb-icon-button[selected]::part(icon-btn),
-  .toolbar md-gb-icon-button[selected]::part(icon-btn) {
+  md-gb-toolbar
+    md-gb-icon-button:is(:not([color]), [color='standard']):not(
+      [disabled],
+      [soft-disabled]
+    ):is([selected], [aria-pressed='true'])::part(icon-btn),
+  .toolbar
+    md-gb-icon-button:is(:not([color]), [color='standard']):not(
+      [disabled],
+      [soft-disabled]
+    ):is([selected], [aria-pressed='true'])::part(icon-btn) {
     --container-color: var(--selected-button-container-color);
     --icon-color: var(--selected-icon-color);
     --md-icon-color: var(--selected-icon-color);
+  }
+
+  // Disabled default toolbar buttons have no container, selected or not;
+  // their content color comes from the button's own disabled tokens.
+  md-gb-toolbar
+    md-gb-button:is(:not([color]), [color='text']):is(
+      [disabled],
+      [soft-disabled]
+    )::part(btn),
+  .toolbar
+    md-gb-button:is(:not([color]), [color='text']):is(
+      [disabled],
+      [soft-disabled]
+    )::part(btn),
+  md-gb-toolbar
+    md-gb-icon-button:is(:not([color]), [color='standard']):is(
+      [disabled],
+      [soft-disabled]
+    )::part(icon-btn),
+  .toolbar
+    md-gb-icon-button:is(:not([color]), [color='standard']):is(
+      [disabled],
+      [soft-disabled]
+    )::part(icon-btn) {
+    --container-color: transparent;
   }
 }

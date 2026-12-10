@@ -6,6 +6,7 @@
 @mixin root {
   // LINT.IfChange
   --button-container-color: var(--md-sys-color-surface-container);
+  --button-shape: 9999px;
   --container-color: var(--md-sys-color-surface-container);
   --container-elevation: var(--md-sys-elevation-shadow-3);
   --container-leading-space: var(--md-sys-space-100);
@@ -20,6 +21,7 @@
   --docked-container-shape: var(--md-sys-shape-corner-none);
   --docked-container-trailing-space: var(--md-sys-space-200);
   --horizontal-container-height: 64px;
+  --icon-button-shape: 9999px;
   --icon-color: var(--md-sys-color-on-surface-variant);
   --label-text-color: var(--md-sys-color-on-surface-variant);
   --min-button-size: 40px;
@@ -45,8 +47,8 @@
 @mixin vibrant {
   --button-container-color: var(--md-sys-color-primary-container);
   --container-color: var(--md-sys-color-primary-container);
-  --icon-color: var(--md-sys-color-primary);
-  --label-text-color: var(--md-sys-color-primary);
+  --icon-color: var(--md-sys-color-on-primary-container);
+  --label-text-color: var(--md-sys-color-on-primary-container);
   --selected-button-container-color: var(--md-sys-color-surface-container);
   --selected-icon-color: var(--md-sys-color-on-surface);
   --selected-label-text-color: var(--md-sys-color-on-surface);
@@ -60,11 +62,9 @@
   --container-elevation: var(--docked-container-elevation);
   --container-leading-space: var(--docked-container-leading-space);
   --container-shape: var(--docked-container-shape);
-  --container-spacing: clamp(
-    var(--docked-container-min-spacing),
-    4vw,
-    var(--docked-container-max-spacing)
-  );
+  // Compact docked toolbars spread their items evenly with at least this gap;
+  // toolbar.scss switches to the max spacing at 600px and up.
+  --container-spacing: var(--docked-container-min-spacing);
   --container-trailing-space: var(--docked-container-trailing-space);
   --horizontal-container-height: var(--docked-container-height);
 }

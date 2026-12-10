@@ -8,7 +8,7 @@ import {ToolbarElement} from './toolbar-element.js';
 
 declare global {
   interface HTMLElementTagNameMap {
-    /** A Material Design gBreeze toolbar custom element. */
+    /** A Material Design toolbar custom element. */
     'md-gb-toolbar': ToolbarElement;
   }
 }

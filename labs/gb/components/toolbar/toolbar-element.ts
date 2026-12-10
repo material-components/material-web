@@ -12,14 +12,21 @@ import {
   type PropertyValues,
 } from 'lit';
 import {property} from 'lit/decorators.js';
+
 import {adoptStyles} from '../../styles/adopt-styles.js';
+
+import {
+  toolbar,
+  type ToolbarAlign,
+  type ToolbarColor,
+  type ToolbarOrientation,
+} from './toolbar.js';
+
 import toolbarStyles from './toolbar.css' with {type: 'css'}; // github-only
 // import {styles as toolbarStyles} from './toolbar.cssresult.js'; // google3-only
 
-import {toolbar, type ToolbarColor, type ToolbarOrientation} from './toolbar.js';
-
 /**
- * A Material Design gBreeze toolbar component.
+ * A Material Design toolbar component.
  *
  * @slot - Used to display toolbar items (buttons, icon buttons, or custom
  *   content).
@@ -27,6 +34,7 @@ import {toolbar, type ToolbarColor, type ToolbarOrientation} from './toolbar.js'
  * @slot trailing - Used to display trailing toolbar items.
  * @csspart toolbar - The toolbar's root container.
  * @cssprop --button-container-color
+ * @cssprop --button-shape
  * @cssprop --container-color
  * @cssprop --container-elevation
  * @cssprop --container-leading-space
@@ -41,6 +49,7 @@ import {toolbar, type ToolbarColor, type ToolbarOrientation} from './toolbar.js'
  * @cssprop --docked-container-shape
  * @cssprop --docked-container-trailing-space
  * @cssprop --horizontal-container-height
+ * @cssprop --icon-button-shape
  * @cssprop --icon-color
  * @cssprop --label-text-color
  * @cssprop --min-button-size
@@ -87,6 +96,9 @@ export class ToolbarElement extends LitElement {
   /** Whether the toolbar is docked across full width. */
   @property({type: Boolean, reflect: true}) docked = false;
 
+  /** The alignment in vertical orientation. */
+  @property({reflect: true}) align?: ToolbarAlign;
+
   override connectedCallback() {
     super.connectedCallback();
     adoptStyles(this, toolbarStyles);
@@ -122,6 +134,7 @@ export class ToolbarElement extends LitElement {
           color: this.color,
           orientation: this.docked ? 'horizontal' : this.orientation,
           docked: this.docked,
+          align: this.align,
         })}">
         <slot name="leading"></slot>
         <slot></slot>
