@@ -22,6 +22,10 @@ import {mixinFocusable} from '../../behaviors/focusable.js';
 import {sharedCommandInvokerActivationSteps} from '../command.js';
 import type {AriaFieldsetElement, CheckableState} from './fieldset.js';
 import {
+  isFieldsetElement,
+  isMenuitem,
+  isMenulistElement,
+  refreshAncestorCache,
   resetMenuitemCheckedness,
   setCheckedness,
   updateUsedValues,
@@ -64,6 +68,8 @@ export class AriaMenuitemElement extends baseClass {
     `,
   ];
 
+  readonly [isMenuitem] = true;
+
   private internalDisabled = false;
   private checkedness = false;
   private dirtyCheckedness = false;
@@ -71,7 +77,7 @@ export class AriaMenuitemElement extends baseClass {
   private cachedAncestorMenulist: AriaMenulistElement | null = null;
   private cachedAncestorFieldset: AriaFieldsetElement | null = null;
 
-  private get usedCheckable(): CheckableState {
+  protected get usedCheckable(): CheckableState {
     if (
       this.cachedAncestorMenulist === null ||
       this.cachedAncestorFieldset === null
@@ -82,18 +88,19 @@ export class AriaMenuitemElement extends baseClass {
     return this.cachedAncestorFieldset.checkable;
   }
 
-  private get usedDisabled(): boolean {
+  protected get usedChecked(): boolean | null {
+    return this.usedCheckable !== null ? this.checkedness : null;
+  }
+
+  protected get usedDisabled(): boolean {
     return this.cachedAncestorFieldset?.disabled || this.internalDisabled;
   }
 
   /**
-   * Recomputes this element's used `disabled` and `checkable` values and
-   * projects them onto its ARIA attributes and custom states.
-   *
-   * `<md-aria-fieldset>` calls this on its items when a value they inherit from
-   * it changes.
+   * Recomputes and projects internal state onto ARIA attributes and custom
+   * states.
    */
-  [updateUsedValues]() {
+  protected updateUsedValues() {
     const usedDisabled = this.usedDisabled;
     this[internals].ariaDisabled = String(usedDisabled);
     this[toggleState]('disabled', usedDisabled);
@@ -116,8 +123,7 @@ export class AriaMenuitemElement extends baseClass {
         break;
     }
 
-    const usedChecked: boolean | null =
-      usedCheckable !== null ? this.checkedness : null;
+    const usedChecked = this.usedChecked;
     if (usedChecked === null) {
       this[internals].ariaChecked = null;
       this[toggleState]('checked', false);
@@ -125,6 +131,14 @@ export class AriaMenuitemElement extends baseClass {
       this[internals].ariaChecked = String(usedChecked);
       this[toggleState]('checked', usedChecked);
     }
+  }
+
+  /**
+   * Internal hook called by `<md-aria-fieldset>` when a value inherited from
+   * it changes.
+   */
+  [updateUsedValues]() {
+    this.updateUsedValues();
   }
 
   private resetAncestorElementCache() {
@@ -136,17 +150,30 @@ export class AriaMenuitemElement extends baseClass {
       node instanceof HTMLElement;
       node = node.parentNode
     ) {
-      if (node.localName === 'md-aria-menulist') {
-        this.cachedAncestorMenulist = node as AriaMenulistElement;
+      if (isMenulistElement(node)) {
+        this.cachedAncestorMenulist = node;
         break;
       }
 
-      if (node.localName === 'md-aria-fieldset') {
-        this.cachedAncestorFieldset = node as AriaFieldsetElement;
+      if (isFieldsetElement(node)) {
+        this.cachedAncestorFieldset = node;
       }
     }
 
     this[updateUsedValues]();
+  }
+
+  /**
+   * Refreshes cached ancestor references and applies `defaultChecked` if
+   * untouched. Called by ancestor menulists/fieldsets when they upgrade after
+   * this menuitem.
+   */
+  [refreshAncestorCache]() {
+    this.resetAncestorElementCache();
+    if (this.internalDefaultChecked && !this.dirtyCheckedness) {
+      this.checkAMenuitemElement(true, false);
+      this.dirtyCheckedness = false;
+    }
   }
 
   /**
@@ -175,12 +202,12 @@ export class AriaMenuitemElement extends baseClass {
     this[setCheckedness](isChecked);
     this.dirtyCheckedness = true;
 
-    if (fireEvents) {
-      this.dispatchEvent(new Event('checked'));
-    }
-
     if (this.checkedness && this.usedCheckable === 'single') {
       this.cachedAncestorFieldset?.[resetMenuitemCheckedness](this);
+    }
+
+    if (fireEvents) {
+      this.dispatchEvent(new Event('checked'));
     }
 
     return this.usedCheckable === 'single' ? 'close-menulist' : 'stay-open';
@@ -276,12 +303,7 @@ export class AriaMenuitemElement extends baseClass {
 
   override connectedCallback() {
     super.connectedCallback();
-    this.resetAncestorElementCache();
-
-    if (this.internalDefaultChecked && !this.dirtyCheckedness) {
-      this.checkAMenuitemElement(true, false);
-      this.dirtyCheckedness = false;
-    }
+    this[refreshAncestorCache]();
   }
 
   override disconnectedCallback() {
