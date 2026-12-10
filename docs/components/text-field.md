@@ -393,6 +393,17 @@ to be more descriptive.
 <md-filled-text-field label="First" aria-label="First name"></md-filled-text-field>
 ```
 
+A text field's accessible description is its [supporting text](#supporting-text)
+or error text and its character counter. Set `aria-description` to announce
+something different; it replaces them.
+
+```html
+<md-outlined-text-field label="Name"
+    supporting-text="Last, First"
+    aria-description="Last name, first name">
+</md-outlined-text-field>
+```
+
 ## Filled text field
 
 <!-- go/md-filled-text-field -->
