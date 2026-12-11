@@ -11,6 +11,9 @@ import {
   mixinElementInternals,
 } from '../../behaviors/element-internals.js';
 import {
+  isFieldset,
+  isMenuitemElement,
+  refreshAncestorCache,
   resetMenuitemCheckedness,
   setCheckedness,
   updateUsedValues,
@@ -43,13 +46,16 @@ export class AriaFieldsetElement extends baseClass {
     `,
   ];
 
+  readonly [isFieldset] = true;
+
   private internalDisabled = false;
   private internalCheckable: CheckableState = null;
 
   private get items(): Iterable<AriaMenuitemElement> {
     // This naively queries for these elements because this element doesn't need
-    // to support nested fieldsets yet.
-    return this.querySelectorAll('md-aria-menuitem');
+    // to support nested fieldsets yet. Match via the internal symbol so
+    // subclasses of `AriaMenuitemElement` are included.
+    return Array.from(this.querySelectorAll('*')).filter(isMenuitemElement);
   }
 
   @property({type: Boolean, reflect: true})
@@ -100,6 +106,14 @@ export class AriaFieldsetElement extends baseClass {
   constructor() {
     super();
     this[internals].role = 'group';
+  }
+
+  override connectedCallback() {
+    super.connectedCallback();
+    // Refresh descendant menuitems that upgraded before this fieldset.
+    for (const item of this.items) {
+      item[refreshAncestorCache]();
+    }
   }
 
   override render() {
