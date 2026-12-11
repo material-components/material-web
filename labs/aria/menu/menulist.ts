@@ -12,6 +12,8 @@ import {
   internals,
   mixinElementInternals,
 } from '../../behaviors/element-internals.js';
+import {isMenuitemElement, isMenulist, refreshAncestorCache} from './internal.js';
+import type {AriaMenuitemElement} from './menuitem.js';
 import {sharedSlottedContentStyles} from './shared-slotted-content.js';
 
 // `focus` is defined on `HTMLElement` and `SVGElement` directly, not `Element`.
@@ -80,12 +82,26 @@ export class AriaMenulistElement extends baseClass {
   @property({reflect: true})
   override popover = 'auto';
 
+  readonly [isMenulist]: boolean = true;
+
+  private get items(): Iterable<AriaMenuitemElement> {
+    return Array.from(this.querySelectorAll('*')).filter(isMenuitemElement);
+  }
+
   constructor() {
     super();
     this[internals].role = 'menu';
     this[internals].ariaOrientation = 'vertical';
     this.addEventListener('toggle', this.handleToggle.bind(this));
     this.addEventListener('focusout', this.handleFocusout.bind(this));
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // Refresh descendant menuitems that upgraded before this menulist.
+    for (const item of this.items) {
+      item[refreshAncestorCache]();
+    }
   }
 
   protected override updated(changedProperties: PropertyValues<this>) {
