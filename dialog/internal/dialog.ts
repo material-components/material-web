@@ -114,7 +114,6 @@ export class Dialog extends dialogBaseClass {
   private isConnectedPromiseResolve!: () => void;
   private isConnectedPromise = this.getIsConnectedPromise();
   @query('dialog') private readonly dialog!: HTMLDialogElement | null;
-  @query('.scrim') private readonly scrim!: HTMLDialogElement | null;
   @query('.container') private readonly container!: HTMLDialogElement | null;
   @query('.headline') private readonly headline!: HTMLDialogElement | null;
   @query('.content') private readonly content!: HTMLDialogElement | null;
@@ -289,7 +288,6 @@ export class Dialog extends dialogBaseClass {
 
     const {ariaLabel, ariaDescription} = this as ARIAMixinStrict;
     return html`
-      <div class="scrim"></div>
       <dialog
         class=${classMap(classes)}
         aria-label=${ariaLabel || nothing}
@@ -434,8 +432,8 @@ export class Dialog extends dialogBaseClass {
       return;
     }
 
-    const {dialog, scrim, container, headline, content, actions} = this;
-    if (!dialog || !scrim || !container || !headline || !content || !actions) {
+    const {dialog, container, headline, content, actions} = this;
+    if (!dialog || !container || !headline || !content || !actions) {
       return;
     }
 
@@ -450,7 +448,6 @@ export class Dialog extends dialogBaseClass {
 
     const elementAndAnimation: Array<[Element, DialogAnimationArgs[]]> = [
       [dialog, dialogAnimate ?? []],
-      [scrim, scrimAnimate ?? []],
       [container, containerAnimate ?? []],
       [headline, headlineAnimate ?? []],
       [content, contentAnimate ?? []],
@@ -466,6 +463,24 @@ export class Dialog extends dialogBaseClass {
         });
 
         animations.push(animation);
+      }
+    }
+
+    for (const [keyframes, options] of scrimAnimate ?? []) {
+      const opts: KeyframeAnimationOptions =
+        typeof options === 'number'
+          ? {duration: options, pseudoElement: '::backdrop'}
+          : {...options, pseudoElement: '::backdrop'};
+      try {
+        const animation = dialog.animate(keyframes, opts);
+        this.cancelAnimations.signal.addEventListener('abort', () => {
+          animation.cancel();
+        });
+
+        animations.push(animation);
+      } catch {
+        // Skip ::backdrop animation on engines that do not yet support
+        // `pseudoElement: '::backdrop'` in Element.animate() (e.g. Firefox).
       }
     }
 

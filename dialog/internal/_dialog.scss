@@ -67,22 +67,8 @@
   }
 
   ::backdrop {
-    // Can't use ::backdrop since Firefox does not allow animations on it.
-    background: none;
-  }
-
-  .scrim {
     background: map.get($md-sys-color, 'scrim');
-    display: none;
-    inset: 0;
     opacity: 32%;
-    pointer-events: none;
-    position: fixed;
-    z-index: 1;
-  }
-
-  :host([open]) .scrim {
-    display: flex;
   }
 
   h2 {
@@ -243,6 +229,11 @@
   @media (forced-colors: active) {
     dialog {
       outline: 2px solid WindowText;
+    }
+
+    ::backdrop {
+      forced-color-adjust: none;
+      background: Canvas;
     }
   }
 }
