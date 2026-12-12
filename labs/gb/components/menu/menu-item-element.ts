@@ -97,7 +97,12 @@ export class MenuItemElement extends baseClass {
       }
       .checkmark {
         display: flex;
-        font: var(--md-icon-size) var(--md-icon-font);
+        align-items: center;
+        justify-content: center;
+        inline-size: var(--md-icon-size);
+        block-size: var(--md-icon-size);
+        overflow: hidden;
+        font: var(--md-icon-size) / 1 var(--md-icon-font);
       }
     `,
   ];
