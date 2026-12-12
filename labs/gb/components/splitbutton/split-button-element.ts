@@ -113,6 +113,12 @@ export class SplitButtonElement extends LitElement {
   }
 
   private cleanupToggleListener?: AbortController;
+
+  override disconnectedCallback() {
+    super.disconnectedCallback();
+    this.cleanupToggleListener?.abort();
+  }
+
   private handleTrailingSlotchange(event: Event) {
     this.cleanupToggleListener?.abort();
     this.cleanupToggleListener = new AbortController();
