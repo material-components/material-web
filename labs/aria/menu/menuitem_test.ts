@@ -11,10 +11,37 @@ import './md-aria-menuitem.js';
 import './md-aria-menulist.js';
 
 import {html} from 'lit';
+import {customElement} from 'lit/decorators.js';
 import {Environment} from '../../../testing/environment.js';
 import {internals} from '../../behaviors/element-internals.js';
+import {AriaFieldsetElement} from './fieldset.js';
 import {AriaMenuitemElement} from './menuitem.js';
 import {AriaMenulistElement} from './menulist.js';
+
+@customElement('test-sub-menulist')
+class TestSubMenulist extends AriaMenulistElement {}
+
+@customElement('test-sub-fieldset')
+class TestSubFieldset extends AriaFieldsetElement {}
+
+@customElement('test-sub-menuitem')
+class TestSubMenuitem extends AriaMenuitemElement {
+  lastUsedChecked: boolean | null = null;
+  lastUsedDisabled = false;
+
+  protected override updateUsedValues() {
+    super.updateUsedValues();
+    this.lastUsedChecked = this.usedChecked;
+    this.lastUsedDisabled = this.usedDisabled;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'test-late-menulist': AriaMenulistElement;
+    'test-late-fieldset': AriaFieldsetElement;
+  }
+}
 
 function expectEnabled(menuitem: AriaMenuitemElement) {
   expect(menuitem.disabled).toBeFalse();
@@ -243,6 +270,43 @@ describe('md-aria-menuitem', () => {
 
       expect(menulist.matches(':popover-open')).toBeTrue();
     });
+
+    it('suppresses dispatched click propagation on disabled menuitems and their children', async () => {
+      const {root, menuitem} = await setUpTest(html`
+        <md-aria-menuitem disabled
+          ><span id="child">Disabled Item</span></md-aria-menuitem
+        >
+      `);
+      const child = root.querySelector('#child')!;
+      const spy = jasmine.createSpy('click');
+      menuitem.addEventListener('click', spy);
+      root.addEventListener('click', spy);
+      child.addEventListener('click', spy);
+
+      child.dispatchEvent(
+        new MouseEvent('click', {bubbles: true, composed: true}),
+      );
+      await env.waitForStability();
+
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('activates and prevents default on Space keydown', async () => {
+      const {menuitem} = await setUpTest();
+      const clickSpy = jasmine.createSpy('click');
+      menuitem.addEventListener('click', clickSpy);
+
+      const event = new KeyboardEvent('keydown', {
+        key: ' ',
+        bubbles: true,
+        cancelable: true,
+      });
+      menuitem.dispatchEvent(event);
+      await env.waitForStability();
+
+      expect(event.defaultPrevented).toBeTrue();
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('Checkedness behavior', () => {
@@ -413,6 +477,28 @@ describe('md-aria-menuitem', () => {
       expect(events.length).toBe(0);
     });
 
+    it('unchecks siblings before firing the "checked" event in single-checkable fieldsets', async () => {
+      const {root} = await setUpTest(html`
+        <md-aria-menulist>
+          <md-aria-fieldset checkable="single">
+            <md-aria-menuitem id="a" defaultchecked>A</md-aria-menuitem>
+            <md-aria-menuitem id="b">B</md-aria-menuitem>
+          </md-aria-fieldset>
+        </md-aria-menulist>
+      `);
+      const itemA = root.querySelector('#a') as AriaMenuitemElement;
+      const itemB = root.querySelector('#b') as AriaMenuitemElement;
+      let siblingCheckedDuringEvent: boolean | undefined;
+      itemB.addEventListener('checked', () => {
+        siblingCheckedDuringEvent = itemA.checked;
+      });
+
+      itemB.click();
+      await env.waitForStability();
+
+      expect(siblingCheckedDuringEvent).toBeFalse();
+    });
+
     it('items with `defaultchecked` are checked by default', async () => {
       const {root} = await setUpTest(html`
         <md-aria-menulist>
@@ -530,5 +616,129 @@ describe('md-aria-menuitem', () => {
         });
       });
     }
+  });
+
+  describe('subclasses', () => {
+    async function setUpSubclassTest() {
+      const root = env.render(html`
+        <test-sub-menulist>
+          <test-sub-fieldset checkable="single">
+            <test-sub-menuitem id="a" defaultchecked>A</test-sub-menuitem>
+            <test-sub-menuitem id="b">B</test-sub-menuitem>
+          </test-sub-fieldset>
+        </test-sub-menulist>
+      `);
+      await env.waitForStability();
+
+      const menulist = root.querySelector(
+        'test-sub-menulist',
+      ) as TestSubMenulist;
+      const fieldset = root.querySelector(
+        'test-sub-fieldset',
+      ) as TestSubFieldset;
+      const itemA = root.querySelector('#a') as TestSubMenuitem;
+      const itemB = root.querySelector('#b') as TestSubMenuitem;
+
+      return {menulist, fieldset, itemA, itemB};
+    }
+
+    it('applies defaultchecked on subclassed menuitems', async () => {
+      const {itemA, itemB} = await setUpSubclassTest();
+
+      expectChecked(itemA);
+      expectNotChecked(itemB);
+    });
+
+    it('unchecks sibling subclassed menuitems in a single-checkable fieldset', async () => {
+      const {itemA, itemB} = await setUpSubclassTest();
+
+      itemB.click();
+      await env.waitForStability();
+
+      expectNotChecked(itemA);
+      expectChecked(itemB);
+    });
+
+    it('closes subclassed menulist popover when a single-checkable item is clicked', async () => {
+      const {menulist, itemB} = await setUpSubclassTest();
+
+      menulist.showPopover();
+      await env.waitForStability();
+      expect(menulist.matches(':popover-open')).toBeTrue();
+
+      itemB.click();
+      await env.waitForStability();
+
+      expect(menulist.matches(':popover-open')).toBeFalse();
+    });
+
+    it('propagates disabled state from a subclassed fieldset to its items', async () => {
+      const {fieldset, itemA, itemB} = await setUpSubclassTest();
+
+      fieldset.disabled = true;
+      await env.waitForStability();
+
+      // `expectDisabled` checks own `disabled`, not inherited fieldset state.
+      expect(itemA.matches(':state(disabled)')).toBeTrue();
+      expect(itemA.matches(':state(enabled)')).toBeFalse();
+      expect(itemB.matches(':state(disabled)')).toBeTrue();
+    });
+
+    it('notifies subclasses via updateUsedValues with usedChecked and usedDisabled', async () => {
+      const {fieldset, itemA, itemB} = await setUpSubclassTest();
+
+      expect(itemA.lastUsedChecked).toBeTrue();
+      expect(itemB.lastUsedChecked).toBeFalse();
+      expect(itemA.lastUsedDisabled).toBeFalse();
+
+      itemB.click();
+      await env.waitForStability();
+      expect(itemA.lastUsedChecked).toBeFalse();
+      expect(itemB.lastUsedChecked).toBeTrue();
+
+      fieldset.disabled = true;
+      await env.waitForStability();
+      expect(itemA.lastUsedDisabled).toBeTrue();
+    });
+
+    it('refreshes ancestor cache when menuitem upgrades before menulist and fieldset', async () => {
+      const root = env.render(html`
+        <test-late-menulist>
+          <test-late-fieldset checkable="single">
+            <test-sub-menuitem id="late-a" defaultchecked>A</test-sub-menuitem>
+            <test-sub-menuitem id="late-b">B</test-sub-menuitem>
+          </test-late-fieldset>
+        </test-late-menulist>
+      `);
+      await env.waitForStability();
+
+      const menulist = root.querySelector('test-late-menulist') as HTMLElement;
+      const itemA = root.querySelector('#late-a') as TestSubMenuitem;
+      const itemB = root.querySelector('#late-b') as TestSubMenuitem;
+      expectNotCheckable(itemA);
+
+      customElements.define(
+        'test-late-menulist',
+        class extends AriaMenulistElement {},
+      );
+      customElements.define(
+        'test-late-fieldset',
+        class extends AriaFieldsetElement {},
+      );
+      await env.waitForStability();
+
+      expectChecked(itemA);
+      expectNotChecked(itemB);
+
+      (menulist as AriaMenulistElement).showPopover();
+      await env.waitForStability();
+      expect(menulist.matches(':popover-open')).toBeTrue();
+
+      itemB.click();
+      await env.waitForStability();
+      expectNotChecked(itemA);
+      expectChecked(itemB);
+      expect(menulist.matches(':popover-open')).toBeFalse();
+    });
   });
 });
