@@ -270,6 +270,26 @@ describe('md-aria-menuitem', () => {
 
       expect(menulist.matches(':popover-open')).toBeTrue();
     });
+
+    it('suppresses dispatched click propagation on disabled menuitems and their children', async () => {
+      const {root, menuitem} = await setUpTest(html`
+        <md-aria-menuitem disabled
+          ><span id="child">Disabled Item</span></md-aria-menuitem
+        >
+      `);
+      const child = root.querySelector('#child')!;
+      const spy = jasmine.createSpy('click');
+      menuitem.addEventListener('click', spy);
+      root.addEventListener('click', spy);
+      child.addEventListener('click', spy);
+
+      child.dispatchEvent(
+        new MouseEvent('click', {bubbles: true, composed: true}),
+      );
+      await env.waitForStability();
+
+      expect(spy).not.toHaveBeenCalled();
+    });
   });
 
   describe('Checkedness behavior', () => {

@@ -277,6 +277,12 @@ export class AriaMenuitemElement extends baseClass {
       });
     });
     this.addEventListener('click', (event: Event) => {
+      if (this.usedDisabled) {
+        event.stopImmediatePropagation();
+        event.preventDefault();
+        return;
+      }
+
       afterDispatch(event, () => {
         if (event.defaultPrevented || this.usedDisabled) {
           return;
@@ -296,7 +302,7 @@ export class AriaMenuitemElement extends baseClass {
 
         sharedCommandInvokerActivationSteps(this, event);
       });
-    });
+    }, {capture: true});
   }
 
   override render() {
