@@ -16,8 +16,11 @@ import {
   mixinElementInternals,
 } from '../../../behaviors/element-internals.js';
 import {isFocusable, mixinFocusable} from '../../../behaviors/focusable.js';
+import {adoptStyles} from '../../styles/adopt-styles.js';
 import {hasSlotted} from '../shared/has-slotted.js';
 
+import iconStyles from '../../styles/icon/md-icon.css' with {type: 'css'}; // github-only
+// import iconStyles from '../../styles/icon/md-icon.cssresult.js'; // google3-only
 import focusRingStyles from '../focus/focus-ring.css' with {type: 'css'}; // github-only
 // import focusRingStyles from '../focus/focus-ring.cssresult.js'; // google3-only
 import rippleStyles from '../ripple/ripple.css' with {type: 'css'}; // github-only
@@ -76,6 +79,7 @@ const baseClass = mixinElementInternals(mixinFocusable(LitElement));
 export class MenuItemElement extends baseClass {
   /** @nocollapse */
   static override styles: CSSResultOrNative[] = [
+    iconStyles,
     focusRingStyles,
     rippleStyles,
     menuStyles,
@@ -88,16 +92,12 @@ export class MenuItemElement extends baseClass {
         flex: 1;
       }
       :is(.menu-item-leading, .menu-item-trailing):not(
-        :has(.has-slotted, .checkmark)
+        :has(.has-slotted, .md-icon)
       ) {
         display: none;
       }
       slot:not(.has-slotted) {
         display: contents;
-      }
-      .checkmark {
-        display: flex;
-        font: var(--md-icon-size) var(--md-icon-font);
       }
     `,
   ];
@@ -155,6 +155,9 @@ export class MenuItemElement extends baseClass {
 
   override connectedCallback() {
     super.connectedCallback();
+    // Adopt iconStyles onto ownerDocument so `@property --md-icon-*` rules
+    // register globally; browsers ignore `@property` inside shadow roots.
+    adoptStyles(this, iconStyles);
     this.menuContext?.itemConnected(this);
   }
 
@@ -178,7 +181,11 @@ export class MenuItemElement extends baseClass {
     return html`
       <span class="menu-item-leading">
         <slot name="leading" ${hasSlotted()}>
-          ${this.checked ? html`<span class="checkmark">check</span>` : nothing}
+          ${
+            this.checked
+              ? html`<span class="md-icon" aria-hidden="true">check</span>`
+              : nothing
+          }
         </slot>
       </span>
       <span class="menu-item-content">
