@@ -63,6 +63,8 @@ export class AriaFieldsetElement extends baseClass {
     return this.internalDisabled;
   }
   set disabled(value: boolean) {
+    value = Boolean(value);
+    const oldValue = this.internalDisabled;
     this.internalDisabled = value;
     for (const item of this.items) {
       // If this component is upgraded with `disabled` set in HTML,
@@ -70,6 +72,7 @@ export class AriaFieldsetElement extends baseClass {
       // These children will update themselves during `connectedCallback`.
       item[updateUsedValues]?.();
     }
+    this.requestUpdate('disabled', oldValue);
   }
 
   @property({type: String, reflect: true})
@@ -77,6 +80,7 @@ export class AriaFieldsetElement extends baseClass {
     return this.internalCheckable;
   }
   set checkable(value: CheckableState) {
+    const oldValue = this.internalCheckable;
     if (typeof value === 'string') {
       const canonicalizedValue = value.toLowerCase();
       if (
@@ -101,6 +105,7 @@ export class AriaFieldsetElement extends baseClass {
       // These children will update themselves during `connectedCallback`.
       item[updateUsedValues]?.();
     }
+    this.requestUpdate('checkable', oldValue);
   }
 
   constructor() {
