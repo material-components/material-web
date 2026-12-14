@@ -290,6 +290,23 @@ describe('md-aria-menuitem', () => {
 
       expect(spy).not.toHaveBeenCalled();
     });
+
+    it('activates and prevents default on Space keydown', async () => {
+      const {menuitem} = await setUpTest();
+      const clickSpy = jasmine.createSpy('click');
+      menuitem.addEventListener('click', clickSpy);
+
+      const event = new KeyboardEvent('keydown', {
+        key: ' ',
+        bubbles: true,
+        cancelable: true,
+      });
+      menuitem.dispatchEvent(event);
+      await env.waitForStability();
+
+      expect(event.defaultPrevented).toBeTrue();
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('Checkedness behavior', () => {

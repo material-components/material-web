@@ -272,6 +272,9 @@ export class AriaMenuitemElement extends baseClass {
         }
 
         if (event.key === 'Enter' || event.key === ' ') {
+          if (event.key === ' ') {
+            event.preventDefault();
+          }
           this.click();
         }
       });
