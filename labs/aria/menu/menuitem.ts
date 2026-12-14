@@ -202,12 +202,12 @@ export class AriaMenuitemElement extends baseClass {
     this[setCheckedness](isChecked);
     this.dirtyCheckedness = true;
 
-    if (fireEvents) {
-      this.dispatchEvent(new Event('checked'));
-    }
-
     if (this.checkedness && this.usedCheckable === 'single') {
       this.cachedAncestorFieldset?.[resetMenuitemCheckedness](this);
+    }
+
+    if (fireEvents) {
+      this.dispatchEvent(new Event('checked'));
     }
 
     return this.usedCheckable === 'single' ? 'close-menulist' : 'stay-open';

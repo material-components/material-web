@@ -440,6 +440,28 @@ describe('md-aria-menuitem', () => {
       expect(events.length).toBe(0);
     });
 
+    it('unchecks siblings before firing the "checked" event in single-checkable fieldsets', async () => {
+      const {root} = await setUpTest(html`
+        <md-aria-menulist>
+          <md-aria-fieldset checkable="single">
+            <md-aria-menuitem id="a" defaultchecked>A</md-aria-menuitem>
+            <md-aria-menuitem id="b">B</md-aria-menuitem>
+          </md-aria-fieldset>
+        </md-aria-menulist>
+      `);
+      const itemA = root.querySelector('#a') as AriaMenuitemElement;
+      const itemB = root.querySelector('#b') as AriaMenuitemElement;
+      let siblingCheckedDuringEvent: boolean | undefined;
+      itemB.addEventListener('checked', () => {
+        siblingCheckedDuringEvent = itemA.checked;
+      });
+
+      itemB.click();
+      await env.waitForStability();
+
+      expect(siblingCheckedDuringEvent).toBeFalse();
+    });
+
     it('items with `defaultchecked` are checked by default', async () => {
       const {root} = await setUpTest(html`
         <md-aria-menulist>
