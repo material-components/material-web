@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {LitElement, isServer} from 'lit';
+import {isServer, type LitElement} from 'lit';
 
 import {ConstraintValidation} from './constraint-validation.js';
 import {WithElementInternals, internals} from './element-internals.js';

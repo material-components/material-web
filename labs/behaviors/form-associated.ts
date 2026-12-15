@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {LitElement, PropertyDeclaration} from 'lit';
+import {type LitElement, type PropertyDeclaration} from 'lit';
 import {property} from 'lit/decorators.js';
 
 import {internals, WithElementInternals} from './element-internals.js';
