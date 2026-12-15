@@ -144,6 +144,40 @@ describe('<md-slider>', () => {
       expect(handles[1]).not.toBeNull();
     });
 
+    it('applies ranged, stacking, and overlap classes', async () => {
+      const {harness} = await setupTest({
+        range: true,
+        valueStart: 50,
+        valueEnd: 50,
+      });
+      await harness.element.updateComplete;
+      const root = harness.element.renderRoot;
+      const [endInput, startInput] = harness.getInputs();
+      const [endHandle, startHandle] = harness.getHandles();
+
+      // Verify the ranged container and overlapping handles carry their CSS
+      // classes.
+      expect(root.querySelector('.container.ranged')).not.toBeNull();
+      expect(startHandle.classList.contains('isOverlapping')).toBeTrue();
+      expect(endHandle.classList.contains('isOverlapping')).toBeTrue();
+
+      // When focusing the start input.
+      startInput.dispatchEvent(new FocusEvent('focus'));
+      await harness.element.updateComplete;
+
+      // Verify the start handle is placed on top.
+      expect(startHandle.classList.contains('onTop')).toBeTrue();
+      expect(endHandle.classList.contains('onTop')).toBeFalse();
+
+      // When focusing the end input.
+      endInput.dispatchEvent(new FocusEvent('focus'));
+      await harness.element.updateComplete;
+
+      // Verify the end handle is placed on top.
+      expect(startHandle.classList.contains('onTop')).toBeFalse();
+      expect(endHandle.classList.contains('onTop')).toBeTrue();
+    });
+
     it('update via interaction', async () => {
       const props = {range: true, valueStart: 2, valueEnd: 6};
       const {harness} = await setupTest(props);
