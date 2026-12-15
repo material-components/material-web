@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {isServer, LitElement} from 'lit';
+import {isServer, type LitElement} from 'lit';
 import {property} from 'lit/decorators.js';
 
 import {
