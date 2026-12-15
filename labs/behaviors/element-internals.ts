@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {LitElement} from 'lit';
+import {type LitElement} from 'lit';
 
 import {MixinBase, MixinReturn} from './mixin.js';
 
