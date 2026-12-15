@@ -52,7 +52,7 @@ export function splitButtonClasses({
  *     <button class="${button({color: 'filled'})}">Label</button>
  *     <button class="${button({color: 'filled'})}" popovertarget="menu"></button>
  *     <md-gb-menu id="menu">
- *       <md-gb-menu-item>Option 1</md-gb-menu-item>
+ *       <md-gb-menu-item autofocus>Option 1</md-gb-menu-item>
  *       <md-gb-menu-item>Option 2</md-gb-menu-item>
  *     </md-gb-menu>
  *   </div>

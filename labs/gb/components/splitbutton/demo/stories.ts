@@ -48,7 +48,7 @@ const playground: MaterialStoryInit<StoryKnobs> = {
           popovertarget="menu-2">
         </button>
         <md-gb-menu id="menu-2">
-          <md-gb-menu-item>Option 1</md-gb-menu-item>
+          <md-gb-menu-item autofocus>Option 1</md-gb-menu-item>
           <md-gb-menu-item>Option 2</md-gb-menu-item>
         </md-gb-menu>
       </md-gb-split-button>

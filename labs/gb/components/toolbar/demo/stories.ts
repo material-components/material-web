@@ -550,6 +550,7 @@ function layoutOverflow(stage: HTMLElement) {
     });
     menuItems.forEach((item, i) => {
       item.style.display = i < count ? 'none' : '';
+      item.toggleAttribute('autofocus', i === count);
     });
     more.style.display = count < actions.length ? '' : 'none';
   };
@@ -654,13 +655,10 @@ const overflowExample = html`
       <md-gb-icon>more_vert</md-gb-icon>
     </md-gb-icon-button>
   </md-gb-toolbar>
-  <md-gb-menu
-    aria-label="More options"
-    @toggle=${recordMenuClose}
-    @change=${onOverflowMenuChange}>
+  <md-gb-menu aria-label="More options" @toggle=${recordMenuClose}>
     ${OVERFLOW_ACTIONS.map(({icon, label, toggle}) => {
       const item = html`
-        <md-gb-menu-item>
+        <md-gb-menu-item @checked=${onOverflowMenuChange}>
           <md-gb-icon slot="leading">${icon}</md-gb-icon>
           ${label}
         </md-gb-menu-item>
