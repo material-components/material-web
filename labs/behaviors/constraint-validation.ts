@@ -4,7 +4,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {isServer, LitElement, PropertyDeclaration, PropertyValues} from 'lit';
+import {
+  isServer,
+  type LitElement,
+  type PropertyDeclaration,
+  type PropertyValues,
+} from 'lit';
 
 import {internals, WithElementInternals} from './element-internals.js';
 import {FormAssociated} from './form-associated.js';
