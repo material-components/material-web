@@ -107,5 +107,9 @@
     &:not(:checked, .checked, [aria-checked='true']) .switch-icon-on {
       display: none;
     }
+
+    &:not(:disabled, .disabled, [aria-disabled='true']) {
+      cursor: pointer;
+    }
   }
 }
