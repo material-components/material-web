@@ -7,14 +7,9 @@
 import {LitElement, css, html} from 'lit';
 import {property} from 'lit/decorators.js';
 import {StyleInfo, styleMap} from 'lit/directives/style-map.js';
-import {
-  mixinCustomStateSet,
-  toggleState,
-} from '../../behaviors/custom-state-set.js';
-import {
-  internals,
-  mixinElementInternals,
-} from '../../behaviors/element-internals.js';
+import {mixinCustomStateSet} from '../../behaviors/custom-state-set.js';
+import {mixinElementInternals} from '../../behaviors/element-internals.js';
+import {AriaProgressController} from './progress-controller.js';
 
 const baseClass = mixinCustomStateSet(mixinElementInternals(LitElement));
 
@@ -24,6 +19,8 @@ const baseClass = mixinCustomStateSet(mixinElementInternals(LitElement));
  * NOTE: The `--progress-*` CSS properties described below are outputs, managed
  * by the component itself, that inherit into slotted content. They can be used
  * to style slotted content with `var(...)`, but should not be set externally.
+ *
+ * Server-side rendering (SSR) is not supported.
  *
  * @cssstate indeterminate - True when the progress has no `value`.
  * @slot - Replaces the default content of this component.
@@ -116,49 +113,28 @@ export class AriaProgressElement extends baseClass {
   @property({type: Number, reflect: true, useDefault: true})
   max = 100;
 
-  constructor() {
-    super();
-
-    this[internals].role = 'progressbar';
-    this[toggleState]('indeterminate', true);
-  }
+  private readonly progress = new AriaProgressController(this, () => ({
+    value: this.value,
+    min: this.min,
+    max: this.max,
+  }));
 
   /**
-   * Updates ARIA properties and returns a `StyleInfo` containing computed
-   * `--progress-*` properties to be applied to this element's `<slot>`.
-   *
-   * This method must be called by any override for `value` / `min` / `max` to
-   * be correctly synced to ARIA properties and the entries it returns must be
-   * merged with any additional entries produced by the override for the
-   * `--progress-*` properties to be updated. New entries produced by the
-   * override do not affect ARIA or the indeterminate state.
+   * Returns a `StyleInfo` containing computed `--progress-*` properties to be
+   * applied to this element's `<slot>`.
    */
   protected getProgressStyles(): StyleInfo {
+    const {indeterminate, min, max, value} = this.progress.state;
     const styles: StyleInfo = {};
-
-    const {value, min, max} = this;
-    const indeterminate = value === null;
-    const usedMin = min;
-    const usedMax = Math.max(min, max);
-    const usedValue = indeterminate
-      ? null
-      : Math.max(usedMin, Math.min(usedMax, value));
-
-    if (indeterminate) {
-      this[internals].ariaValueNow = null;
-      this[toggleState]('indeterminate', true);
-    } else {
-      this[internals].ariaValueNow = String(usedValue);
-      styles['--progress-value'] = String(usedValue);
-      this[toggleState]('indeterminate', false);
+    if (min !== null) {
+      styles['--progress-min'] = String(min);
     }
-
-    this[internals].ariaValueMin = String(usedMin);
-    styles['--progress-min'] = String(usedMin);
-
-    this[internals].ariaValueMax = String(usedMax);
-    styles['--progress-max'] = String(usedMax);
-
+    if (max !== null) {
+      styles['--progress-max'] = String(max);
+    }
+    if (!indeterminate) {
+      styles['--progress-value'] = String(value);
+    }
     return styles;
   }
 
