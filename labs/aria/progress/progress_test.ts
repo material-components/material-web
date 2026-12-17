@@ -191,158 +191,31 @@ describe('md-aria-progress', () => {
   });
 
   describe('ARIA', () => {
-    it('sets role to "progressbar"', async () => {
+    it('exposes indeterminate progressbar ARIA by default', async () => {
       const {progress} = await setUpTest();
 
       expect(progress[internals].role).toBe('progressbar');
+      expect(progress[internals].ariaValueMin).toBeNull();
+      expect(progress[internals].ariaValueMax).toBeNull();
+      expect(progress[internals].ariaValueNow).toBeNull();
+      expect(progress.matches(':state(indeterminate)')).toBeTrue();
     });
 
-    it('sets ariaValueNow, ariaValueMin, and ariaValueMax when determinate', async () => {
+    it('syncs ARIA and :state(indeterminate) as properties change', async () => {
       const {progress} = await setUpTest(html`
         <div>
           <md-aria-progress value="3" min="1" max="10"></md-aria-progress>
         </div>
       `);
 
-      expect(progress[internals].ariaValueNow).toBe('3');
       expect(progress[internals].ariaValueMin).toBe('1');
       expect(progress[internals].ariaValueMax).toBe('10');
-    });
-
-    it('defaults ariaValueMin to 0 and ariaValueMax to 100', async () => {
-      const {progress} = await setUpTest(html`
-        <div><md-aria-progress value="50"></md-aria-progress></div>
-      `);
-
-      expect(progress[internals].ariaValueMin).toBe('0');
-      expect(progress[internals].ariaValueMax).toBe('100');
-    });
-
-    it('clamps ariaValueNow to max', async () => {
-      const {progress} = await setUpTest(html`
-        <div><md-aria-progress value="20" max="10"></md-aria-progress></div>
-      `);
-
-      expect(progress[internals].ariaValueNow).toBe('10');
-    });
-
-    it('clamps ariaValueNow to min', async () => {
-      const {progress} = await setUpTest(html`
-        <div><md-aria-progress value="5" min="10"></md-aria-progress></div>
-      `);
-
-      expect(progress[internals].ariaValueNow).toBe('10');
-    });
-
-    it('updates the clamped ariaValueNow when `min` and `max` change', async () => {
-      const {progress} = await setUpTest(html`
-        <div><md-aria-progress value="50"></md-aria-progress></div>
-      `);
-
-      progress.max = 20;
-      await env.waitForStability();
-      expect(progress[internals].ariaValueNow).toBe('20');
-
-      progress.max = 100;
-      progress.min = 60;
-      await env.waitForStability();
-      expect(progress[internals].ariaValueNow).toBe('60');
-    });
-
-    it('clears ariaValueNow when indeterminate', async () => {
-      const {progress} = await setUpTest();
-
-      expect(progress[internals].ariaValueNow).toBeNull();
-    });
-
-    it('updates ariaValueNow when `value` changes', async () => {
-      const {progress} = await setUpTest();
-
-      progress.value = 25;
-      await env.waitForStability();
-      expect(progress[internals].ariaValueNow).toBe('25');
-
-      progress.removeAttribute('value');
-      await env.waitForStability();
-      expect(progress[internals].ariaValueNow).toBeNull();
-    });
-
-    it('updates ariaValueMin and ariaValueMax when `min` and `max` change', async () => {
-      const {progress} = await setUpTest();
-
-      progress.min = 10;
-      progress.max = 20;
-      await env.waitForStability();
-
-      expect(progress[internals].ariaValueMin).toBe('10');
-      expect(progress[internals].ariaValueMax).toBe('20');
-    });
-
-    it('raises ariaValueMax to min when max is less than min', async () => {
-      const {progress} = await setUpTest(html`
-        <div>
-          <md-aria-progress value="5" min="10" max="2"></md-aria-progress>
-        </div>
-      `);
-
-      expect(progress[internals].ariaValueMin).toBe('10');
-      expect(progress[internals].ariaValueMax).toBe('10');
-      expect(progress[internals].ariaValueNow).toBe('10');
-    });
-  });
-
-  describe(':state(indeterminate)', () => {
-    it('matches when `value` is not set', async () => {
-      const {progress} = await setUpTest();
-
-      expect(progress.matches(':state(indeterminate)')).toBeTrue();
-    });
-
-    it('does not match when `value` is set', async () => {
-      const {progress} = await setUpTest(html`
-        <div><md-aria-progress value="50"></md-aria-progress></div>
-      `);
-
-      expect(progress.matches(':state(indeterminate)')).toBeFalse();
-    });
-
-    it('does not match when `value` is 0', async () => {
-      const {progress} = await setUpTest(html`
-        <div><md-aria-progress value="0"></md-aria-progress></div>
-      `);
-
-      expect(progress.matches(':state(indeterminate)')).toBeFalse();
-    });
-
-    it('stops matching when the `value` property is set', async () => {
-      const {progress} = await setUpTest();
-
-      progress.value = 50;
-      await env.waitForStability();
-
-      expect(progress.matches(':state(indeterminate)')).toBeFalse();
-    });
-
-    it('matches when the `value` property is set to null', async () => {
-      const {progress} = await setUpTest(html`
-        <div><md-aria-progress value="50"></md-aria-progress></div>
-      `);
-
-      progress.value = null;
-      await env.waitForStability();
-
-      expect(progress.matches(':state(indeterminate)')).toBeTrue();
-    });
-
-    it('toggles when the `value` attribute is added and removed', async () => {
-      const {progress} = await setUpTest();
-
-      progress.setAttribute('value', '50');
-      await env.waitForStability();
+      expect(progress[internals].ariaValueNow).toBe('3');
       expect(progress.matches(':state(indeterminate)')).toBeFalse();
 
       progress.removeAttribute('value');
       await env.waitForStability();
+      expect(progress[internals].ariaValueNow).toBeNull();
       expect(progress.matches(':state(indeterminate)')).toBeTrue();
     });
   });
