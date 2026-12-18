@@ -28,9 +28,6 @@ import {
 } from '../../labs/behaviors/form-associated.js';
 import {MdRipple} from '../../ripple/ripple.js';
 
-// Disable warning for classMap with destructuring
-// tslint:disable:no-implicit-dictionary-conversion
-
 // Separate variable needed for closure.
 const sliderBaseClass = mixinDelegatesAria(
   mixinFormAssociated(mixinElementInternals(LitElement)),
@@ -343,7 +340,7 @@ export class Slider extends sliderBaseClass {
       // for generating tick marks
       '--_tick-count': String(range / step),
     };
-    const containerClasses = {ranged: this.range};
+    const containerClasses = {'ranged': this.range};
 
     // optional label values to show in place of the value.
     const labelStart = this.valueLabelStart || String(this.renderValueStart);
@@ -382,7 +379,7 @@ export class Slider extends sliderBaseClass {
     };
 
     const handleContainerClasses = {
-      hover: this.handleStartHover || this.handleEndHover,
+      'hover': this.handleStartHover || this.handleEndHover,
     };
 
     return html` <div
@@ -428,10 +425,11 @@ export class Slider extends sliderBaseClass {
     const name = start ? 'start' : 'end';
     return html`<div
       class="handle ${classMap({
-        [name]: true,
-        hover,
-        onTop,
-        isOverlapping,
+        'start': start,
+        'end': !start,
+        'hover': hover,
+        'onTop': onTop,
+        'isOverlapping': isOverlapping,
       })}">
       <md-focus-ring part="focus-ring" for=${name}></md-focus-ring>
       <md-ripple
@@ -467,8 +465,8 @@ export class Slider extends sliderBaseClass {
     return html`<input
       type="range"
       class="${classMap({
-        start,
-        end: !start,
+        'start': start,
+        'end': !start,
       })}"
       @focus=${this.handleFocus}
       @pointerdown=${this.handleDown}
