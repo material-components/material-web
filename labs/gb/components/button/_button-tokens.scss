@@ -102,6 +102,7 @@
 
 @mixin xs {
   --container-height: 32px;
+  --icon-label-space: 4px;
   --leading-space: 12px;
   --outline-width: 1px;
   --trailing-space: 12px;
