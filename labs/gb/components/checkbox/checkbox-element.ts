@@ -4,10 +4,18 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {css, CSSResultOrNative, html, LitElement, nothing} from 'lit';
+import {css, CSSResultOrNative, html, isServer, LitElement, nothing} from 'lit';
 import {property, query} from 'lit/decorators.js';
 import {ARIAMixinStrict} from '../../../../internal/aria/aria.js';
 import {mixinDelegatesAria} from '../../../../internal/aria/delegate.js';
+import {
+  afterDispatch,
+  setupDispatchHooks,
+} from '../../../../internal/events/dispatch-hooks.js';
+import {
+  dispatchActivationClick,
+  isActivationClick,
+} from '../../../../internal/events/form-label-activation.js';
 import {redispatchEvent} from '../../../../internal/events/redispatch-event.js';
 import {
   createValidator,
@@ -129,6 +137,27 @@ export class CheckboxElement extends baseClass {
    * @see https://html.spec.whatwg.org/multipage/input.html#concept-input-checked-dirty-flag
    */
   private dirtyCheckedness = false;
+
+  constructor() {
+    super();
+    if (isServer) return;
+    setupDispatchHooks(this, 'click');
+    this.addEventListener('click', (event: MouseEvent) => {
+      if (this.disabled || !this.input || !isActivationClick(event)) {
+        return;
+      }
+      afterDispatch(event, () => {
+        if (event.defaultPrevented || this.disabled || !this.input) {
+          return;
+        }
+        this.focus();
+        if (this.disabled || !this.input) {
+          return;
+        }
+        dispatchActivationClick(this.input);
+      });
+    });
+  }
 
   protected override render() {
     // Needed for closure conformance
