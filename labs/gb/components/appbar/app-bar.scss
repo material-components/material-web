@@ -19,7 +19,7 @@
   .app-bar-lg {
     @include app-bar-tokens.large;
   }
-  .app-bar-with-subtitle {
+  .app-bar-with-subtitle.app-bar-md {
     @include app-bar-tokens.with-subtitle;
   }
   .app-bar-with-subtitle.app-bar-lg {
