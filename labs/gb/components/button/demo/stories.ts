@@ -170,5 +170,52 @@ const sizes: MaterialStoryInit<StoryKnobs> = {
   },
 };
 
+const iconLabelSpacing: MaterialStoryInit<StoryKnobs> = {
+  name: 'Icon & label spacing',
+  styles: css`
+    .spacing-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .spacing-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+  `,
+  render(knobs) {
+    const icon = knobs.icon || 'edit';
+    const sizesToCompare: readonly ButtonSize[] = ['xs', 'sm'];
+    const variants: readonly ButtonColor[] = ['filled', 'tonal', 'outlined'];
+    return html`
+      <div class="spacing-grid">
+        ${sizesToCompare.map(
+          (size) => html`
+            <div class="spacing-row">
+              ${variants.map(
+                (color) => html`
+                  <md-gb-button
+                    size=${size}
+                    color=${color}
+                    ?square=${knobs.square}
+                    ?disabled=${knobs.disabled}
+                    ?soft-disabled=${knobs.softDisabled}
+                    type=${knobs.toggle ? 'toggle' : nothing}>
+                    <md-gb-icon>${icon}</md-gb-icon>
+                    ${size.toUpperCase()}
+                  </md-gb-button>
+                `,
+              )}
+            </div>
+          `,
+        )}
+      </div>
+    `;
+  },
+};
+
 /** Button stories. */
-export const stories = [playground, colors, sizes];
+export const stories = [playground, colors, sizes, iconLabelSpacing];
