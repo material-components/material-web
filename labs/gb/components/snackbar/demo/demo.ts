@@ -28,13 +28,14 @@ const collection = new MaterialCollection<KnobTypesToKnobs<StoryKnobs>>(
     new Knob('timeoutMs', {
       ui: selectDropdown({
         options: [
+          {value: 'default', label: 'Default (auto)'},
           {value: '-1', label: '-1 (Indeterminate)'},
-          {value: '5000', label: '5000 ms'},
           {value: '3000', label: '3000 ms'},
+          {value: '5000', label: '5000 ms'},
           {value: '10000', label: '10000 ms'},
         ],
       }),
-      defaultValue: '-1',
+      defaultValue: 'default',
     }),
     new Knob('message', {
       ui: textInput(),

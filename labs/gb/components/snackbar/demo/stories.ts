@@ -104,12 +104,56 @@ const styles = css`
     margin: 0;
   }
 
+  .behavior-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 376px);
+    gap: 24px;
+  }
+
+  .behavior-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .behavior-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+
+    h3 {
+      font: var(--md-sys-typescale-title-md);
+      letter-spacing: var(--md-sys-typescale-title-md-tracking);
+      margin: 0;
+      color: var(--md-sys-color-on-surface);
+    }
+  }
+
+  .behavior-status {
+    font: var(--md-sys-typescale-label-md);
+    letter-spacing: var(--md-sys-typescale-label-md-tracking);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .behavior-stage {
+    background-color: var(--md-sys-color-surface-container-low);
+    block-size: 160px;
+    border-radius: 12px;
+    box-sizing: border-box;
+    inline-size: 100%;
+    outline: 1px dashed var(--md-sys-color-outline-variant);
+    padding: 16px;
+    position: relative;
+  }
+
   /*
    * Snackbars are viewport-fixed by default. These stages contain theirs so
    * each example anchors to its own stage instead of the viewport.
    */
   .cell-stage md-gb-snackbar,
-  .interactive-stage md-gb-snackbar {
+  .interactive-stage md-gb-snackbar,
+  .behavior-stage md-gb-snackbar {
     --position: absolute;
   }
 
@@ -203,13 +247,18 @@ const playground: MaterialStoryInit<StoryKnobs> = {
           <div class="interactive-stage">
             <p class="demo-hint">
               Drag the corner to resize: below a 600px container width the
-              snackbar uses the compact layout. Use Show/Close to replay it.
+              snackbar uses the compact layout. With the default timeout,
+              snackbars with an action stay open until acted on or dismissed;
+              clear the action knob and click Close then Show to see the 5s
+              auto-dismiss.
             </p>
             <md-gb-snackbar
               ${ref(snackbarRef)}
               open
               .labelText=${knobs.message}
-              .timeoutMs=${Number(knobs.timeoutMs)}
+              timeout-ms=${knobs.timeoutMs === 'default'
+                ? nothing
+                : knobs.timeoutMs}
               .actionLabel=${knobs.action}
               ?has-close-button=${knobs.hasCloseButton}>
             </md-gb-snackbar>
@@ -274,7 +323,9 @@ const scrolledPage: MaterialStoryInit<StoryKnobs> = {
         <md-gb-snackbar
           ${ref(snackbarRef)}
           .labelText=${knobs.message}
-          .timeoutMs=${Number(knobs.timeoutMs)}
+          timeout-ms=${knobs.timeoutMs === 'default'
+            ? nothing
+            : knobs.timeoutMs}
           .actionLabel=${knobs.action}
           ?has-close-button=${knobs.hasCloseButton}>
         </md-gb-snackbar>
@@ -283,5 +334,113 @@ const scrolledPage: MaterialStoryInit<StoryKnobs> = {
   },
 };
 
+interface AutoDismissExample {
+  title: string;
+  description: string;
+  labelText: string;
+  actionLabel?: string;
+  slottedAction?: string;
+  timeoutMs?: string;
+  hasCloseButton?: boolean;
+}
+
+const autoDismissExamples: AutoDismissExample[] = [
+  {
+    title: 'Non-actionable (default 5s)',
+    description: 'No action and no timeout-ms: auto-dismisses after 5s.',
+    labelText: 'Draft saved',
+  },
+  {
+    title: 'Built-in action (stays open)',
+    description: 'action-label set, no timeout-ms: stays open until dismissed.',
+    labelText: 'Conversation archived',
+    actionLabel: 'Undo',
+    hasCloseButton: true,
+  },
+  {
+    title: 'Slotted action (stays open)',
+    description: 'slot="action" set, no timeout-ms: stays open until dismissed.',
+    labelText: 'Photo moved to trash',
+    slottedAction: 'Undo',
+    hasCloseButton: true,
+  },
+  {
+    title: 'Actionable + explicit 3000ms',
+    description: 'action-label with explicit timeout-ms="3000": closes after 3s.',
+    labelText: 'Message sent',
+    actionLabel: 'Undo',
+    timeoutMs: '3000',
+    hasCloseButton: true,
+  },
+];
+
+const autoDismiss: MaterialStoryInit<StoryKnobs> = {
+  name: 'Auto-dismiss',
+  styles,
+  render() {
+    return html`
+      <div class="demo-container">
+        <section class="demo-section">
+          <h2>Auto-dismiss defaults</h2>
+          <div class="behavior-grid">
+            ${autoDismissExamples.map((example) => {
+              const snackbarRef = createRef<SnackbarElement>();
+              const statusRef = createRef<HTMLSpanElement>();
+              const setStatus = (text: string) => {
+                if (statusRef.value) {
+                  statusRef.value.textContent = text;
+                }
+              };
+
+              return html`
+                <div class="behavior-card">
+                  <div class="behavior-header">
+                    <h3>${example.title}</h3>
+                    <span class="behavior-status" ${ref(statusRef)}>Open</span>
+                  </div>
+                  <div class="demo-controls">
+                    <md-gb-button
+                      color="filled"
+                      @click=${() => snackbarRef.value?.show()}>
+                      Show
+                    </md-gb-button>
+                    <md-gb-button
+                      color="outlined"
+                      @click=${() => snackbarRef.value?.close()}>
+                      Close
+                    </md-gb-button>
+                  </div>
+                  <div class="behavior-stage">
+                    <p class="demo-hint">${example.description}</p>
+                    <md-gb-snackbar
+                      ${ref(snackbarRef)}
+                      open
+                      label-text=${example.labelText}
+                      action-label=${example.actionLabel ?? ''}
+                      timeout-ms=${example.timeoutMs ?? nothing}
+                      ?has-close-button=${example.hasCloseButton ?? false}
+                      @open=${() => {
+                        setStatus('Open');
+                      }}
+                      @closed=${(e: CustomEvent<{reason: string}>) => {
+                        setStatus(`Closed (${e.detail.reason})`);
+                      }}>
+                      ${example.slottedAction
+                        ? html`<button type="button" slot="action">
+                            ${example.slottedAction}
+                          </button>`
+                        : nothing}
+                    </md-gb-snackbar>
+                  </div>
+                </div>
+              `;
+            })}
+          </div>
+        </section>
+      </div>
+    `;
+  },
+};
+
 /** Snackbar demo stories. */
-export const stories = [playground, scrolledPage];
+export const stories = [playground, autoDismiss, scrolledPage];

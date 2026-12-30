@@ -7,7 +7,7 @@
 // import 'jasmine'; (google3-only)
 import '../button/md-gb-button.js';
 
-import {html} from 'lit';
+import {html, nothing} from 'lit';
 import {Environment} from '../../../../testing/environment.js';
 import {adoptStyles} from '../../styles/adopt-styles.js';
 
@@ -442,6 +442,543 @@ describe('<md-gb-snackbar>', () => {
       await env.waitForStability();
       expect(snackbar.open).toBeFalse();
       expect(closedReason).toBe(CLOSE_REASONS.TIMEOUT);
+    });
+  });
+
+  describe('actionable auto-dismiss defaults', () => {
+    it('auto-dismisses a non-actionable snackbar after 5000ms by default', async () => {
+      const {snackbar} = await setupTest(
+        html`<md-gb-snackbar label-text="Draft saved" quick></md-gb-snackbar>`,
+      );
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      await snackbar.show();
+      jasmine.clock().tick(4999);
+
+      expect(snackbar.open).toBeTrue();
+      expect(closedSpy).not.toHaveBeenCalled();
+
+      jasmine.clock().tick(1);
+      await env.waitForStability();
+
+      expect(snackbar.open).toBeFalse();
+      expect(closedSpy).toHaveBeenCalledOnceWith(
+        jasmine.objectContaining({detail: {reason: CLOSE_REASONS.TIMEOUT}}),
+      );
+    });
+
+    it('auto-dismisses after 5000ms by default when action-label is whitespace-only', async () => {
+      const {snackbar} = await setupTest(
+        html`<md-gb-snackbar
+          label-text="Draft saved"
+          action-label="  "
+          quick></md-gb-snackbar>`,
+      );
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      await snackbar.show();
+      jasmine.clock().tick(5000);
+      await env.waitForStability();
+
+      expect(snackbar.open).toBeFalse();
+      expect(closedSpy).toHaveBeenCalledOnceWith(
+        jasmine.objectContaining({detail: {reason: CLOSE_REASONS.TIMEOUT}}),
+      );
+    });
+
+    it('stays open past 5000ms by default when action-label is set', async () => {
+      const {snackbar} = await setupTest(
+        html`<md-gb-snackbar
+          label-text="Conversation archived"
+          action-label="Undo"
+          quick></md-gb-snackbar>`,
+      );
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      await snackbar.show();
+      jasmine.clock().tick(10000);
+      await env.waitForStability();
+
+      expect(snackbar.open).toBeTrue();
+      expect(closedSpy).not.toHaveBeenCalled();
+    });
+
+    it('stays open past 5000ms by default when slot="action" has content', async () => {
+      const {snackbar} = await setupTest(
+        html`<md-gb-snackbar label-text="Photo moved to trash" quick>
+          <button type="button" slot="action">Undo</button>
+        </md-gb-snackbar>`,
+      );
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      await snackbar.show();
+      jasmine.clock().tick(10000);
+      await env.waitForStability();
+
+      expect(snackbar.open).toBeTrue();
+      expect(closedSpy).not.toHaveBeenCalled();
+    });
+
+    it('stays open past 5000ms by default when instantiated open with a slotted action', async () => {
+      const {snackbar} = await setupTest(
+        html`<md-gb-snackbar open label-text="Photo moved to trash" quick>
+          <button type="button" slot="action">Undo</button>
+        </md-gb-snackbar>`,
+      );
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      jasmine.clock().tick(10000);
+      await env.waitForStability();
+
+      expect(snackbar.open).toBeTrue();
+      expect(closedSpy).not.toHaveBeenCalled();
+    });
+
+    for (const tc of [
+      {
+        name: 'timeout-ms="5000" attribute',
+        timeoutAttr: '5000',
+        expectedMs: 5000,
+        slotted: false,
+      },
+      {
+        name: 'a custom positive timeout-ms attribute',
+        timeoutAttr: '3000',
+        expectedMs: 3000,
+        slotted: true,
+      },
+      {
+        name: 'timeoutMs property set to 5000',
+        timeoutProp: 5000,
+        expectedMs: 5000,
+        slotted: false,
+      },
+      {
+        name: 'timeoutMs property set to a custom positive value',
+        timeoutProp: 2500,
+        expectedMs: 2500,
+        slotted: true,
+      },
+    ]) {
+      it(`auto-dismisses an actionable snackbar with ${tc.name}`, async () => {
+        const {snackbar} = await setupTest(
+          html`<md-gb-snackbar
+            label-text="Message sent"
+            action-label=${tc.slotted ? '' : 'Undo'}
+            timeout-ms=${tc.timeoutAttr ?? nothing}
+            quick
+            >${tc.slotted
+              ? html`<button type="button" slot="action">Undo</button>`
+              : nothing}</md-gb-snackbar
+          >`,
+        );
+        const closedSpy = jasmine.createSpy('closed');
+        snackbar.addEventListener('closed', closedSpy);
+
+        if (tc.timeoutProp !== undefined) {
+          snackbar.timeoutMs = tc.timeoutProp;
+        }
+        await snackbar.show();
+        jasmine.clock().tick(tc.expectedMs - 1);
+
+        expect(snackbar.open).toBeTrue();
+
+        jasmine.clock().tick(1);
+        await env.waitForStability();
+
+        expect(snackbar.open).toBeFalse();
+        expect(closedSpy).toHaveBeenCalledOnceWith(
+          jasmine.objectContaining({detail: {reason: CLOSE_REASONS.TIMEOUT}}),
+        );
+      });
+    }
+
+    it('stays open after removing timeout-ms on an actionable snackbar', async () => {
+      const {snackbar} = await setupTest(
+        html`<md-gb-snackbar
+          label-text="Conversation archived"
+          action-label="Undo"
+          timeout-ms="2000"
+          quick></md-gb-snackbar>`,
+      );
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      snackbar.removeAttribute('timeout-ms');
+      await snackbar.show();
+      jasmine.clock().tick(10000);
+      await env.waitForStability();
+
+      expect(snackbar.timeoutMs).toBe(5000);
+      expect(snackbar.open).toBeTrue();
+      expect(closedSpy).not.toHaveBeenCalled();
+    });
+
+    it('closes after 5000ms after removing timeout-ms on a non-actionable snackbar', async () => {
+      const {snackbar} = await setupTest(
+        html`<md-gb-snackbar
+          label-text="Draft saved"
+          timeout-ms="1000"
+          quick></md-gb-snackbar>`,
+      );
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      snackbar.removeAttribute('timeout-ms');
+      await snackbar.show();
+      jasmine.clock().tick(4999);
+
+      expect(snackbar.timeoutMs).toBe(5000);
+      expect(snackbar.open).toBeTrue();
+
+      jasmine.clock().tick(1);
+      await env.waitForStability();
+
+      expect(snackbar.open).toBeFalse();
+      expect(closedSpy).toHaveBeenCalledOnceWith(
+        jasmine.objectContaining({detail: {reason: CLOSE_REASONS.TIMEOUT}}),
+      );
+    });
+
+    it('stays open when a reused non-actionable snackbar reopens with actionLabel', async () => {
+      const {snackbar} = await setupTest(
+        html`<md-gb-snackbar label-text="Draft saved" quick></md-gb-snackbar>`,
+      );
+      await snackbar.show();
+      await snackbar.close();
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      snackbar.actionLabel = 'Undo';
+      await snackbar.show();
+      jasmine.clock().tick(10000);
+      await env.waitForStability();
+
+      expect(snackbar.open).toBeTrue();
+      expect(closedSpy).not.toHaveBeenCalled();
+    });
+
+    it('auto-dismisses after 5000ms when a reused actionable snackbar reopens without actionLabel', async () => {
+      const {snackbar} = await setupTest(
+        html`<md-gb-snackbar
+          label-text="Conversation archived"
+          action-label="Undo"
+          quick></md-gb-snackbar>`,
+      );
+      await snackbar.show();
+      await snackbar.close();
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      snackbar.actionLabel = '';
+      await snackbar.show();
+      jasmine.clock().tick(5000);
+      await env.waitForStability();
+
+      expect(snackbar.open).toBeFalse();
+      expect(closedSpy).toHaveBeenCalledOnceWith(
+        jasmine.objectContaining({detail: {reason: CLOSE_REASONS.TIMEOUT}}),
+      );
+    });
+
+    it('cancels an implicit default timer when actionLabel is set while open', async () => {
+      const {snackbar} = await setupTest(
+        html`<md-gb-snackbar label-text="Saving..." quick></md-gb-snackbar>`,
+      );
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      await snackbar.show();
+      jasmine.clock().tick(2500);
+
+      snackbar.actionLabel = 'Undo';
+      await snackbar.updateComplete;
+      jasmine.clock().tick(10000);
+      await env.waitForStability();
+
+      expect(snackbar.open).toBeTrue();
+      expect(closedSpy).not.toHaveBeenCalled();
+    });
+
+    it('does not resume a paused implicit timer on hover leave after actionLabel is set while open', async () => {
+      const {snackbar} = await setupTest(
+        html`<md-gb-snackbar label-text="Saving..." quick></md-gb-snackbar>`,
+      );
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      await snackbar.show();
+      jasmine.clock().tick(2500);
+      snackbar.dispatchEvent(new MouseEvent('mouseenter'));
+
+      snackbar.actionLabel = 'Undo';
+      await snackbar.updateComplete;
+      snackbar.dispatchEvent(new MouseEvent('mouseleave'));
+      jasmine.clock().tick(10000);
+      await env.waitForStability();
+
+      expect(snackbar.open).toBeTrue();
+      expect(closedSpy).not.toHaveBeenCalled();
+    });
+
+    it('keeps an explicit timeout running when actionLabel is set while open', async () => {
+      const {snackbar} = await setupTest(
+        html`<md-gb-snackbar
+          label-text="Saving..."
+          timeout-ms="3000"
+          quick></md-gb-snackbar>`,
+      );
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      await snackbar.show();
+      jasmine.clock().tick(1500);
+
+      snackbar.actionLabel = 'Undo';
+      await snackbar.updateComplete;
+
+      jasmine.clock().tick(1499);
+      expect(snackbar.open).toBeTrue();
+
+      jasmine.clock().tick(1);
+      await env.waitForStability();
+
+      expect(snackbar.open).toBeFalse();
+      expect(closedSpy).toHaveBeenCalledOnceWith(
+        jasmine.objectContaining({detail: {reason: CLOSE_REASONS.TIMEOUT}}),
+      );
+    });
+
+    it('cancels an implicit default timer when an action is slotted while open', async () => {
+      const {snackbar} = await setupTest(
+        html`<md-gb-snackbar label-text="Draft saved" quick></md-gb-snackbar>`,
+      );
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      await snackbar.show();
+      jasmine.clock().tick(2500);
+
+      const actionButton = document.createElement('button');
+      actionButton.type = 'button';
+      actionButton.slot = 'action';
+      actionButton.textContent = 'Undo';
+      snackbar.appendChild(actionButton);
+      await env.waitForStability();
+
+      jasmine.clock().tick(10000);
+      await env.waitForStability();
+
+      expect(snackbar.open).toBeTrue();
+      expect(closedSpy).not.toHaveBeenCalled();
+    });
+
+    it('keeps an explicit timeout running when an action is slotted while open', async () => {
+      const {snackbar} = await setupTest(
+        html`<md-gb-snackbar
+          label-text="Draft saved"
+          timeout-ms="3000"
+          quick></md-gb-snackbar>`,
+      );
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      await snackbar.show();
+      jasmine.clock().tick(1500);
+
+      const actionButton = document.createElement('button');
+      actionButton.type = 'button';
+      actionButton.slot = 'action';
+      actionButton.textContent = 'Undo';
+      snackbar.appendChild(actionButton);
+      await snackbar.updateComplete;
+
+      jasmine.clock().tick(1499);
+      expect(snackbar.open).toBeTrue();
+
+      jasmine.clock().tick(1);
+      await env.waitForStability();
+
+      expect(snackbar.open).toBeFalse();
+      expect(closedSpy).toHaveBeenCalledOnceWith(
+        jasmine.objectContaining({detail: {reason: CLOSE_REASONS.TIMEOUT}}),
+      );
+    });
+
+    it('does not resume a paused implicit timer on hover leave after an action is slotted while open', async () => {
+      const {snackbar} = await setupTest(
+        html`<md-gb-snackbar label-text="Draft saved" quick></md-gb-snackbar>`,
+      );
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      await snackbar.show();
+      jasmine.clock().tick(2500);
+      snackbar.dispatchEvent(new MouseEvent('mouseenter'));
+
+      const actionButton = document.createElement('button');
+      actionButton.type = 'button';
+      actionButton.slot = 'action';
+      actionButton.textContent = 'Undo';
+      snackbar.appendChild(actionButton);
+      await env.waitForStability();
+
+      snackbar.dispatchEvent(new MouseEvent('mouseleave'));
+      jasmine.clock().tick(10000);
+      await env.waitForStability();
+
+      expect(snackbar.open).toBeTrue();
+      expect(closedSpy).not.toHaveBeenCalled();
+    });
+
+    it('does not close on hover or focus leave when an actionable snackbar has no explicit timeout', async () => {
+      const {snackbar, harness} = await setupTest(
+        html`<md-gb-snackbar
+          label-text="Conversation archived"
+          action-label="Undo"
+          quick></md-gb-snackbar>`,
+      );
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      await snackbar.show();
+      snackbar.dispatchEvent(new MouseEvent('mouseenter'));
+      await harness.focusWithKeyboard();
+      snackbar.dispatchEvent(new MouseEvent('mouseleave'));
+      await harness.blur();
+      jasmine.clock().tick(10000);
+      await env.waitForStability();
+
+      expect(snackbar.open).toBeTrue();
+      expect(closedSpy).not.toHaveBeenCalled();
+    });
+
+    it('does not close on hover leave after hovering during the open animation of an actionable snackbar', async () => {
+      const {snackbar} = await setupTest(
+        html`<md-gb-snackbar
+          label-text="Conversation archived"
+          action-label="Undo"></md-gb-snackbar>`,
+      );
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      const showPromise = snackbar.show();
+      await snackbar.updateComplete;
+      jasmine.clock().tick(50);
+      snackbar.dispatchEvent(new MouseEvent('mouseenter'));
+      jasmine.clock().tick(100);
+      await showPromise;
+
+      snackbar.quick = true;
+      snackbar.dispatchEvent(new MouseEvent('mouseleave'));
+      jasmine.clock().tick(10000);
+      await env.waitForStability();
+
+      expect(snackbar.open).toBeTrue();
+      expect(closedSpy).not.toHaveBeenCalled();
+    });
+
+    for (const tc of [
+      {name: 'non-numeric', value: 'invalid'},
+      {name: '0', value: '0'},
+    ]) {
+      it(`does not auto-dismiss when timeout-ms is ${tc.name}`, async () => {
+        const {snackbar} = await setupTest(
+          html`<md-gb-snackbar
+            label-text="Draft saved"
+            timeout-ms=${tc.value}
+            quick></md-gb-snackbar>`,
+        );
+        const closedSpy = jasmine.createSpy('closed');
+        snackbar.addEventListener('closed', closedSpy);
+
+        await snackbar.show();
+        jasmine.clock().tick(10000);
+        await env.waitForStability();
+
+        expect(snackbar.open).toBeTrue();
+        expect(closedSpy).not.toHaveBeenCalled();
+      });
+    }
+
+    it('auto-dismisses after 5000ms when a wrapper forwards an empty action slot', async () => {
+      const root = env.render(html`<div id="wrapper"></div>`);
+      const wrapper = root.querySelector<HTMLElement>('#wrapper')!;
+      const shadow = wrapper.attachShadow({mode: 'open'});
+      const snackbar = document.createElement('md-gb-snackbar');
+      snackbar.labelText = 'Draft saved';
+      snackbar.quick = true;
+      const forwardedSlot = document.createElement('slot');
+      forwardedSlot.name = 'action';
+      forwardedSlot.slot = 'action';
+      snackbar.appendChild(forwardedSlot);
+      shadow.appendChild(snackbar);
+      await env.waitForStability();
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      await snackbar.show();
+      jasmine.clock().tick(5000);
+      await snackbar.updateComplete;
+      await env.waitForStability();
+
+      expect(snackbar.open).toBeFalse();
+      expect(closedSpy).toHaveBeenCalledOnceWith(
+        jasmine.objectContaining({detail: {reason: CLOSE_REASONS.TIMEOUT}}),
+      );
+    });
+
+    it('auto-dismisses on reconnect after clearing actionLabel while disconnected', async () => {
+      const {snackbar, root} = await setupTest(
+        html`<md-gb-snackbar
+          label-text="Conversation archived"
+          action-label="Undo"
+          quick></md-gb-snackbar>`,
+      );
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      await snackbar.show();
+      snackbar.remove();
+      snackbar.actionLabel = '';
+      root.appendChild(snackbar);
+      await env.waitForStability();
+
+      jasmine.clock().tick(5000);
+      await env.waitForStability();
+
+      expect(snackbar.open).toBeFalse();
+      expect(closedSpy).toHaveBeenCalledOnceWith(
+        jasmine.objectContaining({detail: {reason: CLOSE_REASONS.TIMEOUT}}),
+      );
+    });
+
+    it('does not resume a paused timer on hover leave after reconnecting with auto-dismiss disabled', async () => {
+      const {snackbar, root} = await setupTest(
+        html`<md-gb-snackbar label-text="Draft saved" quick></md-gb-snackbar>`,
+      );
+      const closedSpy = jasmine.createSpy('closed');
+      snackbar.addEventListener('closed', closedSpy);
+
+      await snackbar.show();
+      jasmine.clock().tick(2500);
+      snackbar.dispatchEvent(new MouseEvent('mouseenter'));
+      snackbar.remove();
+      snackbar.timeoutMs = -1;
+      root.appendChild(snackbar);
+      await env.waitForStability();
+
+      snackbar.dispatchEvent(new MouseEvent('mouseleave'));
+      jasmine.clock().tick(10000);
+      await env.waitForStability();
+
+      expect(snackbar.open).toBeTrue();
+      expect(closedSpy).not.toHaveBeenCalled();
     });
   });
 
