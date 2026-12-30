@@ -4,17 +4,19 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {css, CSSResultOrNative, html, LitElement} from 'lit';
+import {css, CSSResultOrNative, html, LitElement, PropertyValues} from 'lit';
 import {property, state} from 'lit/decorators.js';
 
 import {appBar, type AppBarSize, type AppBarVariant} from './app-bar.js';
-import {styles as appBarStyles} from './app-bar.cssresult.js';
+
+import appBarStyles from './app-bar.css' with {type: 'css'}; // github-only
+// import {styles as appBarStyles} from './app-bar.cssresult.js'; // google3-only
 
 /**
  * A Material Design Expressive App Bar component (`md-gb-app-bar`).
  *
  * @slot - Used to display the primary title text of the app bar.
- * @slot subtitle - Used to display an optional subtitle below the title in medium/large bars.
+ * @slot subtitle - Used to display an optional subtitle below the title.
  * @slot leading - Used to display the leading navigation icon button (e.g. menu or back).
  * @slot trailing - Used to display trailing action buttons and/or user avatar.
  * @slot search - Used to display search bar input or controls when `variant="search"`.
@@ -68,8 +70,18 @@ export class AppBarElement extends LitElement {
 
   @state() private hasSubtitle = false;
 
+  protected override willUpdate(changedProperties: PropertyValues): void {
+    super.willUpdate(changedProperties);
+    // Search mode unmounts <slot name="subtitle">, so removing a subtitle while
+    // in search mode fires no slotchange event. Reset here so returning to
+    // standard mode with an empty slot does not retain stale subtitle state.
+    if (changedProperties.has('variant') && this.variant === 'search') {
+      this.hasSubtitle = false;
+    }
+  }
+
   protected override render() {
-    const withSubtitle = this.size !== 'sm' && this.hasSubtitle;
+    const withSubtitle = this.variant !== 'search' && this.hasSubtitle;
     const directive = appBar({
       size: this.size,
       withSubtitle,
@@ -102,18 +114,7 @@ export class AppBarElement extends LitElement {
           </div>
         </div>
         <div class="app-bar-bottom-row">
-          <div class="app-bar-title-wrapper">
-            <div class="app-bar-title">
-              <slot></slot>
-            </div>
-            <div
-              class="app-bar-subtitle"
-              style="${withSubtitle ? '' : 'display: none;'}">
-              <slot
-                name="subtitle"
-                @slotchange=${this.handleSubtitleSlotChange}></slot>
-            </div>
-          </div>
+          ${this.renderTitleWrapper(withSubtitle)}
         </div>
       </div>`;
     }
@@ -122,13 +123,24 @@ export class AppBarElement extends LitElement {
       <div class="app-bar-leading">
         <slot name="leading"></slot>
       </div>
-      <div class="app-bar-title-wrapper">
-        <div class="app-bar-title">
-          <slot></slot>
-        </div>
-      </div>
+      ${this.renderTitleWrapper(withSubtitle)}
       <div class="app-bar-trailing">
         <slot name="trailing"></slot>
+      </div>
+    </div>`;
+  }
+
+  private renderTitleWrapper(withSubtitle: boolean) {
+    return html`<div class="app-bar-title-wrapper">
+      <div class="app-bar-title">
+        <slot></slot>
+      </div>
+      <div
+        class="app-bar-subtitle"
+        style="${withSubtitle ? '' : 'display: none;'}">
+        <slot
+          name="subtitle"
+          @slotchange=${this.handleSubtitleSlotChange}></slot>
       </div>
     </div>`;
   }
