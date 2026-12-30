@@ -4,8 +4,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {css, type CSSResultOrNative, html, LitElement, nothing} from 'lit';
-import {property, state} from 'lit/decorators.js';
+import {
+  css,
+  type CSSResultOrNative,
+  html,
+  LitElement,
+  nothing,
+  type PropertyValues,
+} from 'lit';
+import {property, query, state} from 'lit/decorators.js';
 import {classMap} from 'lit/directives/class-map.js';
 import {button} from '../button/button.js';
 import {iconButton} from '../iconbutton/icon-button.js';
@@ -32,6 +39,12 @@ export const OPEN_DURATION_MS = 150;
  * Animation duration for snackbar disappearance in milliseconds.
  */
 export const CLOSE_DURATION_MS = 75;
+
+/**
+ * Default time in milliseconds before a non-actionable snackbar automatically
+ * dismisses.
+ */
+const DEFAULT_TIMEOUT_MS = 5000;
 
 /**
  * A Material Design snackbar component.
@@ -113,12 +126,28 @@ export class SnackbarElement extends LitElement {
     }
   }
 
+  private explicitTimeoutMs: number | null = null;
+
   /**
    * Time in milliseconds before the snackbar automatically dismisses.
-   * Set to 0 or a negative value (e.g. -1) to disable auto-dismiss. Read when
-   * the snackbar opens; changing it while open takes effect on the next open.
+   * Defaults to 5000 (and reads 5000 when unset) for snackbars without an
+   * action. Actionable snackbars (with `action-label` or elements in
+   * `slot="action"`) do not auto-dismiss by default unless `timeout-ms` or
+   * `.timeoutMs` is explicitly set; removing the `timeout-ms` attribute
+   * restores default auto-dismiss behavior. Set to 0 or a negative value
+   * (e.g. -1) to disable auto-dismiss. Read when the snackbar opens; changing
+   * it while open takes effect on the next open.
    */
-  @property({type: Number, attribute: 'timeout-ms'}) timeoutMs = 5000;
+  @property({type: Number, attribute: 'timeout-ms'})
+  get timeoutMs(): number {
+    return this.explicitTimeoutMs ?? DEFAULT_TIMEOUT_MS;
+  }
+  set timeoutMs(value: number) {
+    const oldValue = this.timeoutMs;
+    // Lit's Number converter passes null when `timeout-ms` is removed.
+    this.explicitTimeoutMs = (value as number | null | undefined) ?? null;
+    this.requestUpdate('timeoutMs', oldValue);
+  }
 
   /**
    * Forces `position: fixed`, overriding any `--position` value. The snackbar
@@ -157,6 +186,9 @@ export class SnackbarElement extends LitElement {
   @state() private isOpening = false;
   @state() private isClosing = false;
 
+  @query('slot[name="action"]')
+  private readonly actionSlot!: HTMLSlotElement | null;
+
   private isHovered = false;
   private isFocused = false;
   private isPaused = false;
@@ -187,6 +219,13 @@ export class SnackbarElement extends LitElement {
     this.removeEventListener('keydown', this.handleKeyDown);
     this.removeEventListener('click', this.handleClick);
     this.clearAutoDismissTimer();
+  }
+
+  override updated(changedProperties: PropertyValues<this>) {
+    super.updated(changedProperties);
+    if (changedProperties.has('actionLabel')) {
+      this.cancelImplicitAutoDismissIfActionable();
+    }
   }
 
   /**
@@ -299,9 +338,37 @@ export class SnackbarElement extends LitElement {
     });
   }
 
+  private hasAction(): boolean {
+    if (this.actionLabel?.trim()) {
+      return true;
+    }
+    const slot = this.actionSlot;
+    // Flatten to ignore empty forwarded <slot>s from wrapper components, and
+    // exclude fallback children still in the slot before Lit re-renders after
+    // `actionLabel` is cleared synchronously (e.g. on reconnect).
+    return (
+      slot
+        ?.assignedElements({flatten: true})
+        .some((el) => el.parentElement !== slot) ?? false
+    );
+  }
+
+  private cancelImplicitAutoDismissIfActionable() {
+    if (
+      this.isOpenInternal &&
+      this.explicitTimeoutMs === null &&
+      this.hasAction()
+    ) {
+      this.clearAutoDismissTimer();
+    }
+  }
+
   private startAutoDismissTimer() {
     this.clearAutoDismissTimer();
-    if (this.timeoutMs <= 0) {
+    if (this.explicitTimeoutMs === null && this.hasAction()) {
+      return;
+    }
+    if (!Number.isFinite(this.timeoutMs) || this.timeoutMs <= 0) {
       return;
     }
     this.remainingTimeMs = this.timeoutMs;
@@ -309,7 +376,6 @@ export class SnackbarElement extends LitElement {
       this.isPaused = true;
       return;
     }
-    this.isPaused = false;
     this.timerStartTime = Date.now();
     this.scheduleAutoDismiss(this.remainingTimeMs);
   }
@@ -325,6 +391,7 @@ export class SnackbarElement extends LitElement {
       globalThis.clearTimeout(this.autoDismissTimerId);
       this.autoDismissTimerId = null;
     }
+    this.isPaused = false;
   }
 
   private pauseAutoDismissTimer() {
@@ -405,6 +472,10 @@ export class SnackbarElement extends LitElement {
     }
   };
 
+  private readonly handleActionSlotChange = () => {
+    this.cancelImplicitAutoDismissIfActionable();
+  };
+
   private readonly handleDismissClick = (event: MouseEvent) => {
     event.stopPropagation();
     this.close(CLOSE_REASONS.DISMISS);
@@ -430,7 +501,10 @@ export class SnackbarElement extends LitElement {
               ${this.labelText}<slot></slot>
             </div>
             <div class="snackbar-actions" part="actions">
-              <slot name="action" ${hasSlotted()}>
+              <slot
+                name="action"
+                ${hasSlotted()}
+                @slotchange="${this.handleActionSlotChange}">
                 ${this.actionLabel?.trim()
                   ? html`
                       <button
